@@ -41,3 +41,4 @@ export const restoreDeletedWithAccount = (creatorId: number, deletedAt: number) 
   for (const r of all("SELECT id FROM reviews WHERE creator_id = ? AND state = 'deleted' AND purged_at IS NULL AND deleted_at >= ?", creatorId, deletedAt))
     run('UPDATE reviews SET state = COALESCE(prev_state, ?), deleted_at = NULL WHERE id = ?', 'active', r.id);
 };
+export const touch = (id: number) => run('UPDATE reviews SET updated_at = ? WHERE id = ?', now(), id);

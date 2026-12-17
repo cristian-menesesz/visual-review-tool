@@ -1,4 +1,7 @@
-import { insert, now, one, run, token } from '../db.js';
+import { now } from '../db.js';
+import * as dateRequests from '../repos/dateRequests.js';
+import * as reviews from '../repos/reviews.js';
+import * as rounds from '../repos/rounds.js';
 import { Lang, T, tr } from '../i18n.js';
 import { Fmt, PUBLIC_URL, approverOf, creatorOf, currentRound, notify, reviewerLink } from '../service.js';
 import { fail } from '../errors.js';
@@ -28,12 +31,12 @@ export function createDateRequest(review: any, who: Who, body: any) {
   }
   if (current! <= now()) fail(409, 'That date has already arrived');
   if (at === current!) fail(400, 'Pick a different date');
-  if (one("SELECT id FROM date_requests WHERE review_id = ? AND kind = ? AND state = 'pending'", review.id, kind))
+  if (dateRequests.findPending(review.id, kind))
     fail(409, 'There is already a pending request for this date');
-  const id = insert(
-    'INSERT INTO date_requests (review_id, round_id, kind, requester_kind, requester_reviewer_id, current_at, proposed_at, reason, created_at) VALUES (?,?,?,?,?,?,?,?,?)',
-    review.id, round!.id, kind, who.kind, who.kind === 'reviewer' ? who.reviewer.id : null, current!, at, reason, now(),
-  );
+  const id = dateRequests.insertRequest({
+    reviewId: review.id, roundId: round!.id, kind, requesterKind: who.kind, requesterReviewerId: who.kind === 'reviewer' ? who.reviewer.id : null,
+    currentAt: current!, proposedAt: at, reason,
+  });
   const asks = (name: string) => (lang: Lang, fmt: Fmt) => {
     const vars = { name, v: round!.number + 1, from: fmt(current!), to: fmt(at), reason };
     return kind === 'due'
@@ -50,7 +53,7 @@ export function createDateRequest(review: any, who: Who, body: any) {
 }
 
 export function answerDateRequest(review: any, who: Who, id: number, body: any) {
-  const d = one('SELECT * FROM date_requests WHERE id = ? AND review_id = ?', id, review.id);
+  const d = dateRequests.find(id, review.id);
   if (!d) fail(404, 'Request not found');
   if (d!.state !== 'pending') {
     const already: Record<string, string> = {
@@ -65,18 +68,18 @@ export function answerDateRequest(review: any, who: Who, id: number, body: any) 
   const whoName = who.kind === 'creator' ? creatorOf(review.id).name : who.reviewer.name;
   if (body.withdraw) {
     if (!mine) fail(403, 'Only the person who asked can withdraw it');
-    run("UPDATE date_requests SET state = 'withdrawn', answered_at = ? WHERE id = ?", t, d!.id);
+    dateRequests.withdraw(d!.id, t);
     return;
   }
   if (mine) fail(403, 'The other side answers this request');
   if (body.accept) {
     if (d!.kind === 'due') {
-      const round = one('SELECT * FROM rounds WHERE id = ?', d!.round_id)!;
+      const round = rounds.find(d!.round_id)!;
       if (round.state !== 'open') fail(409, 'The round has already closed');
       if (d!.proposed_at < t + 60e3) fail(409, 'The proposed date has already passed');
-      run('UPDATE rounds SET due_at = ?, reminded = 0 WHERE id = ?', d!.proposed_at, round.id);
-    } else run('UPDATE reviews SET v_expected_at = ? WHERE id = ?', d!.proposed_at, review.id);
-    run("UPDATE date_requests SET state = 'accepted', answer_reason = ?, answered_at = ? WHERE id = ?", str(body.reason).trim() || null, t, d!.id);
+      rounds.setDueDate(round.id, d!.proposed_at);
+    } else reviews.setVExpected(review.id, d!.proposed_at);
+    dateRequests.accept(d!.id, str(body.reason).trim() || null, t);
     notify({
       reviewId: review.id, to: requesterTo, message: true, kind: 'date_request_accepted',
       text: (lang, fmt) => d!.kind === 'due'
@@ -84,7 +87,7 @@ export function answerDateRequest(review: any, who: Who, id: number, body: any) 
         : tr(lang, '{name} accepted: "v2 expected" is now {date}.', { name: whoName, date: fmt(d!.proposed_at) }),
     });
   } else {
-    run("UPDATE date_requests SET state = 'declined', answer_reason = ?, answered_at = ? WHERE id = ?", str(body.reason).trim() || null, t, d!.id);
+    dateRequests.decline(d!.id, str(body.reason).trim() || null, t);
     const why = str(body.reason).trim();
     notify({
       reviewId: review.id, to: requesterTo, message: true, kind: 'date_request_declined',

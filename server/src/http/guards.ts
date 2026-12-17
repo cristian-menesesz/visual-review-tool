@@ -5,6 +5,9 @@ import { creatorOf, currentRound, getReview, itemApprovedBefore, roundAccess } f
 import { fail } from '../errors.js';
 import { findByToken, findReviewer, reviewOfReplacedToken } from '../repos/reviewers.js';
 import { findCreatorById, findLiveSession, setTimeZone } from '../repos/accounts.js';
+import * as comments from '../repos/comments.js';
+import { findLive, findLiveIn } from '../repos/items.js';
+import * as versions from '../repos/versions.js';
 import { num } from './input.js';
 
 /* ======================= Creator auth ======================= */
@@ -29,7 +32,7 @@ export function ownReview(req: FastifyRequest, id: any) {
 }
 
 export function ownItem(req: FastifyRequest, itemId: any) {
-  const item = one('SELECT * FROM items WHERE id = ? AND removed_at IS NULL', num(itemId));
+  const item = findLive(num(itemId));
   if (!item) fail(404, 'Item not found');
   const { review, creator } = ownReview(req, item!.review_id);
   return { item: item!, review, creator };
@@ -45,7 +48,7 @@ export function ownReviewer(req: FastifyRequest, id: any) {
 /* ---------- Threads (creator) ---------- */
 
 export function commentWithReview(id: any) {
-  const c = one('SELECT c.*, i.review_id FROM comments c JOIN items i ON i.id = c.item_id WHERE c.id = ?', num(id));
+  const c = comments.findWithReview(num(id));
   if (!c) fail(404, 'Comment not found');
   return c!;
 }
@@ -83,25 +86,25 @@ export function requireOpenRound(review: any, reviewer?: any, need: 'comment' | 
 }
 
 export function ownComment(reviewer: any, id: any) {
-  const c = one('SELECT * FROM comments WHERE id = ? AND reviewer_id = ?', num(id), reviewer.id);
+  const c = comments.findOfReviewer(num(id), reviewer.id);
   if (!c) fail(404, 'Comment not found');
   return c!;
 }
 
 /** Where a new comment may go: an item of this review, in this round, not approved, under the comment limit. */
 export function draftTarget(review: any, round: any, itemId: unknown, page: unknown) {
-  const item = one('SELECT * FROM items WHERE id = ? AND review_id = ? AND removed_at IS NULL', num(itemId), review.id);
+  const item = findLiveIn(num(itemId), review.id);
   if (!item) fail(404, 'Item not found');
   if (itemApprovedBefore(item!.id, round.number)) fail(409, 'This item is approved');
-  const v = one('SELECT * FROM versions WHERE item_id = ? AND round_number IS NOT NULL ORDER BY number DESC LIMIT 1', item!.id);
+  const v = versions.latestSent(item!.id);
   if (!v) fail(409, 'This item is not in this round yet');
-  const count = one('SELECT COUNT(*) n FROM comments WHERE item_id = ? AND round_number = ?', item!.id, round.number)!.n;
+  const count = comments.countInRound(item!.id, round.number);
   if (count >= LIMITS.commentsPerItemPerRound) fail(409, 'This item has reached 500 comments in this round');
   return { item: item!, v: v!, page: Math.max(1, Math.min(Math.floor(Number(page)) || 1, v!.page_count)) };
 }
 
 export function ownClip(reviewer: any, id: any) {
-  const k = one('SELECT k.*, c.state comment_state FROM clips k JOIN comments c ON c.id = k.comment_id WHERE k.id = ? AND k.reviewer_id = ?', num(id), reviewer.id);
+  const k = comments.findClipOfReviewer(num(id), reviewer.id);
   if (!k) fail(404, 'Recording not found');
   if (k!.comment_state === 'sent') fail(409, 'Sent recordings are locked. To remove data, ask the creator');
   return k!;

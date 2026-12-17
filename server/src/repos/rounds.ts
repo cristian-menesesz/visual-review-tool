@@ -12,3 +12,6 @@ export const hasSentManually = (reviewerId: number, roundId: number) =>
 export const carriedOverCommentIds = (reviewId: number) =>
   all<Row>("SELECT c.id FROM comments c JOIN items i ON i.id = c.item_id WHERE i.review_id = ? AND c.state = 'sent' AND c.status IN ('open','not_yet','preferred_earlier','done')", reviewId)
     .map((c) => c.id as number);
+export const find = (id: number) => one<Row>('SELECT * FROM rounds WHERE id = ?', id);
+/** Mueve el límite de comentarios de una ronda y permite que vuelva a recordarse. */
+export const setDueDate = (id: number, dueAt: number) => run('UPDATE rounds SET due_at = ?, reminded = 0 WHERE id = ?', dueAt, id);
