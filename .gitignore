@@ -7,3 +7,4 @@ server/coverage/
 entrega/informe/*.aux
 entrega/informe/*.log
 entrega/informe/*.out
+.scratch/
