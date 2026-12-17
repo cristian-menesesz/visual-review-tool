@@ -1,7 +1,9 @@
-Repositorio: git local en la carpeta ProyectoFinal/ (sin servidor remoto).
+Repositorio (privado): https://github.com/cristian-menesesz/visual-review-tool
+Rama: main
 Versión entregada: etiqueta v1.0-rc1
-Para ver el commit de la etiqueta: git rev-parse v1.0-rc1
-Para publicarlo: añadir un remoto autorizado y subir la rama y la etiqueta:
-  git remote add origin <URL>
-  git push origin main v1.0-rc1
-Antes de entregar, reemplazar esta nota por la URL del repositorio y asegurar acceso de lectura para el docente.
+Integración continua: https://github.com/cristian-menesesz/visual-review-tool/actions
+Ejecución identificable: https://github.com/cristian-menesesz/visual-review-tool/actions/runs/49958083669 (commit 74a076e, verify aprobado en 46 s)
+Para clonar la versión entregada:
+  git clone https://github.com/cristian-menesesz/visual-review-tool
+  git checkout v1.0-rc1
+Acceso: el docente debe estar añadido como colaborador con permiso de lectura (ver nota de entrega).

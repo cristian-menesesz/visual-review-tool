@@ -84,7 +84,7 @@
 
 \textbf{Visual Review Tool: del MVP a una entrega verificable}
 
-Este informe resume el producto entregado, cómo se comprobó y dónde queda la evidencia. La versión entregada es la etiqueta \code{v1.0-rc1} del repositorio local (ver \path{codigo_o_enlace_repositorio.txt}). Todas las cifras proceden de la ejecución de \code{npm run verify} registrada en \path{integracion_y_entrega/evidencias/}.
+Este informe resume el producto entregado, cómo se comprobó y dónde queda la evidencia. La versión entregada es la etiqueta \code{v1.0-rc1} del repositorio privado de GitHub (ver \path{codigo_o_enlace_repositorio.txt}). Todas las cifras proceden de la ejecución de \code{npm run verify} registrada en \path{integracion_y_entrega/evidencias/}.
 
 \section{Producto y alcance}
 
@@ -98,7 +98,7 @@ Este informe resume el producto entregado, cómo se comprobó y dónde queda la 
 \thead{Elemento} & \thead{Detalle} \\ \headrule
 Incluido & Ciclo completo de una ronda: envío de la revisión, comentarios con marcas, hilos de respuesta, decisiones del aprobador, cierre de ronda y ronda 2 con una versión nueva; mensajes en seis idiomas; control de acceso. \\
 Excluido & Comentarios por voz con transcripción, reconocimiento de texto en imágenes, entrega por WhatsApp, Slack y Discord, y el servidor MCP para agentes. Existen en el código, pero no se verifican ni se muestran. \\
-Limitaciones & Los comentarios no flotan sobre la obra: van en un panel lateral (ADR-002). No hay despliegue en producción ni repositorio remoto. No se probó concurrencia entre varios procesos. \\
+Limitaciones & Los comentarios no flotan sobre la obra: van en un panel lateral (ADR-002). No hay despliegue en producción. No se probó concurrencia entre varios procesos. \\
 \end{tabla}
 
 \section{Requisitos, planificación y trazabilidad}
@@ -194,9 +194,9 @@ Algunas pruebas de integración comprueban solo que el servidor no responda con 
 
 \textbf{Reproducción.} El \code{README.md} indica plataforma (Node 24), instalación (\code{npm install}), arranque (\code{npm run dev}), datos de prueba ficticios (\code{node scripts/seed-demo.mjs}) y comprobación de salud. No requiere variables secretas.
 
-\textbf{Automatización.} \code{npm run verify} comprueba los tipos, ejecuta las pruebas con cobertura y compila el web. El archivo \path{.github/workflows/ci.yml} lo ejecuta en cada cambio. El repositorio es local, así que la ejecución identificable es la local, registrada en \path{integracion_y_entrega/evidencias/verify-ok.txt}: tipos sin errores, 32 pruebas aprobadas y web compilado.
+\textbf{Automatización.} \code{npm run verify} comprueba los tipos, ejecuta las pruebas con cobertura y compila el web. El archivo \path{.github/workflows/ci.yml} lo ejecuta en cada cambio. La ejecución identificable en GitHub Actions es la 49958083669 (commit \code{74a076e}), aprobada en 46 s. El registro local está en \path{integracion_y_entrega/evidencias/verify-ok.txt}: tipos sin errores, 32 pruebas aprobadas y web compilado.
 
-\textbf{Versión candidata.} La etiqueta \code{v1.0-rc1} se ejecuta en un entorno local controlado. No hay un servidor remoto de publicación.
+\textbf{Versión candidata.} La etiqueta \code{v1.0-rc1} está en el repositorio privado de GitHub y se ejecuta en un entorno local controlado. No hay despliegue en un servidor.
 
 \textbf{Fallo controlado y recuperación.} Se introdujo a propósito un error de tipos en \path{server/src/view.ts}. La verificación terminó con código 2 y el mensaje \code{TS2322} sin ejecutar pruebas. Se revirtió el cambio y la verificación volvió a terminar con código 0 y 32 pruebas aprobadas. Limitación: es un fallo de compilación provocado; no se simuló una caída de un servicio en producción.
 
@@ -218,7 +218,7 @@ El producto incluye un servidor MCP para agentes externos, pero queda fuera del 
 
 \section*{Estado final}
 
-Completo: el ciclo de revisión, las pruebas, la cobertura, la automatización local y el control de acceso. Parcial: los comentarios flotantes sobre la obra, sustituidos por el panel lateral. Pendiente: repositorio remoto, despliegue, límite de intentos y los dos límites abiertos.
+Completo: el ciclo de revisión, las pruebas, la cobertura, la automatización local y el control de acceso. Parcial: los comentarios flotantes sobre la obra, sustituidos por el panel lateral. Pendiente: despliegue, límite de intentos y los dos límites abiertos.
 
 \subsection*{Uso de IA}
 
