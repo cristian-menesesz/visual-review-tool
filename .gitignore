@@ -1,0 +1,6 @@
+node_modules/
+data/
+dist/
+*.log
+.playwright-mcp/
+_design-b/node_modules/
