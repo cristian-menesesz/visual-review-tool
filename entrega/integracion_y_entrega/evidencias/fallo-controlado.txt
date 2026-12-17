@@ -1,0 +1,20 @@
+
+> verify
+> npm run typecheck && npm run test:cov && npm run build
+
+
+> typecheck
+> npm run typecheck -w server && npm run typecheck -w web
+
+
+> typecheck
+> tsc --noEmit
+
+src/view.ts(198,14): error TS2322: Type 'string' is not assignable to type 'number'.
+npm error Lifecycle script `typecheck` failed with error:
+npm error code 2
+npm error path D:\courses\upb\proyecto-de-ingenieria-de-software\ejercicios\final\ProyectoFinal\server
+npm error workspace server
+npm error location D:\courses\upb\proyecto-de-ingenieria-de-software\ejercicios\final\ProyectoFinal\server
+npm error command failed
+npm error command C:\WINDOWS\system32\cmd.exe /d /s /c tsc --noEmit

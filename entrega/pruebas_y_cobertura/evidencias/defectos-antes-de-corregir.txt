@@ -1,0 +1,59 @@
+
+ RUN  v5.1.2 D:/courses/upb/proyecto-de-ingenieria-de-software/ejercicios/final/ProyectoFinal/server
+
+(node:17096) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+stdout | test/defectos.test.ts
+[dev] sign-in link for creador@example.test: http://localhost:5173/api/auth/verify?token=b3EK9X-JhhJOhauVpSf1FXvFub7cuP8S
+
+ ❯ test/defectos.test.ts (2 tests | 2 failed) 1141ms
+   ❯ Defectos encontrados (pruebas de regresión) (2)
+     × DEF-01 un comentario demasiado largo se rechaza con 400 en lugar de recortarse en silencio 63ms
+     × DEF-02 no se puede añadir el mismo contacto dos veces a una revisión (sin distinguir mayúsculas) 33ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  test/defectos.test.ts > Defectos encontrados (pruebas de regresión) > DEF-01 un comentario demasiado largo se rechaza con 400 en lugar de recortarse en silencio
+AssertionError: expected 200 to be 400 // Object.is equality
+
+- Expected
++ Received
+
+- 400
++ 200
+
+ ❯ test/defectos.test.ts:17:28
+     15|     const pedro = tokenOf(review.reviewers[1]);
+     16|     const res = await app.inject({ method: 'PUT', url: `/api/r/${pedro…
+     17|     expect(res.statusCode).toBe(400);
+       |                            ^
+     18|     const ok = await app.inject({ method: 'PUT', url: `/api/r/${pedro}…
+     19|     expect(ok.statusCode).toBe(200);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  test/defectos.test.ts > Defectos encontrados (pruebas de regresión) > DEF-02 no se puede añadir el mismo contacto dos veces a una revisión (sin distinguir mayúsculas)
+AssertionError: expected 200 to be 409 // Object.is equality
+
+- Expected
++ Received
+
+- 409
++ 200
+
+ ❯ test/defectos.test.ts:26:28
+     24|     const { id } = await sentReview(app, cookie, 'Contacto repetido');
+     25|     const dup = await app.inject({ method: 'POST', url: `/api/reviews/…
+     26|     expect(dup.statusCode).toBe(409);
+       |                            ^
+     27|   });
+     28| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  2 failed (2)
+   Start at  21:43:12
+   Duration  1.46s (tests 90%, import 6%, transform 3%, setup 1%, worker 1%)
+

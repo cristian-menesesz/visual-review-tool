@@ -1,0 +1,91 @@
+
+> verify
+> npm run typecheck && npm run test:cov && npm run build
+
+
+> typecheck
+> npm run typecheck -w server && npm run typecheck -w web
+
+
+> typecheck
+> tsc --noEmit
+
+
+> typecheck
+> tsc --noEmit
+
+
+> test:cov
+> npm run test:cov -w server
+
+
+> test:cov
+> vitest run --coverage
+
+
+ RUN  v5.1.2 D:/courses/upb/proyecto-de-ingenieria-de-software/ejercicios/final/ProyectoFinal/server
+      Coverage enabled with v8
+
+(node:15408) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:25376) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:23440) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:15380) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:12344) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:36464) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:17884) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+ Test Files  7 passed (7)
+      Tests  32 passed (32)
+   Start at  21:45:13
+   Duration  2.96s (tests 89%, import 8%, worker 2%, setup 1%, transform 1%)
+
+[34m % [39m[2mCoverage report from [22m[33mv8[39m
+------------|---------|----------|---------|---------|--------------------------
+File        | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s        
+------------|---------|----------|---------|---------|--------------------------
+All files   |   61.99 |    48.41 |   67.41 |   68.94 |                          
+ crops.ts   |   40.74 |    33.33 |   57.14 |   45.45 | 14-17,36,38-45           
+ db.ts      |   96.15 |    55.55 |     100 |    97.1 | 230-231                  
+ files.ts   |    61.6 |    57.14 |      75 |   71.42 | ...2,101-102,112,130-147 
+ i18n.ts    |   60.37 |    61.81 |    87.5 |    61.9 | 51,61,72-88              
+ index.ts   |   63.24 |    47.64 |   69.79 |   71.94 | ...0,1323-1326,1342-1352 
+ service.ts |   50.23 |    43.14 |   53.06 |   53.62 | ...7-642,652-681,702-704 
+ view.ts    |   80.43 |    54.48 |   86.95 |   84.81 | ...4-112,120,135-136,181 
+------------|---------|----------|---------|---------|--------------------------
+
+=============================== Coverage summary ===============================
+Statements   : 61.99% ( 1199/1934 )
+Branches     : 48.41% ( 674/1392 )
+Functions    : 67.41% ( 209/310 )
+Lines        : 68.94% ( 1061/1539 )
+================================================================================
+
+> build
+> npm run build -w web
+
+
+> build
+> vite build
+
+[36mvite v6.4.6 [32mbuilding for production...[36m[39m
+transforming...
+[32m✓[39m 83 modules transformed.
+rendering chunks...
+computing gzip size...
+[2mdist/[22m[32mindex.html                          [39m[1m[2m    0.93 kB[22m[1m[22m[2m │ gzip:   0.51 kB[22m
+[2mdist/[22m[32massets/pdf.worker.min-yatZIOMy.mjs  [39m[1m[2m1,375.84 kB[22m[1m[22m
+[2mdist/[22m[35massets/index-DEzvDAY3.css           [39m[1m[2m   27.48 kB[22m[1m[22m[2m │ gzip:   6.36 kB[22m
+[2mdist/[22m[36massets/index-XEodmv-V.js            [39m[1m[33m1,017.19 kB[39m[22m[2m │ gzip: 312.27 kB[22m
+[33m
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.[39m
+[32m✓ built in 2.72s[39m

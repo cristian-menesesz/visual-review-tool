@@ -1,0 +1,92 @@
+
+ RUN  v5.1.2 D:/courses/upb/proyecto-de-ingenieria-de-software/ejercicios/final/ProyectoFinal/server
+      Coverage enabled with v8
+
+ ✓ test/unit.test.ts > Reglas puras > U-01 unionBox rodea todas las marcas del comentario 4ms
+ ✓ test/unit.test.ts > Reglas puras > U-02 hasContent distingue un comentario vacío de uno con contenido 1ms
+ ✓ test/unit.test.ts > Reglas puras > U-03 tr y trn rellenan variables, eligen el plural y usan inglés si falta la traducción 1ms
+stdout | test/ronda-2.test.ts
+[dev] sign-in link for creador@example.test: http://localhost:5173/api/auth/verify?token=W4NTdlp9KAOE72WY1CY-Se5DJt99pjLz
+
+stdout | test/defectos.test.ts
+[dev] sign-in link for creador@example.test: http://localhost:5173/api/auth/verify?token=xd28SG7ZXRrjrXIq8VDWXBUbg8nVkt_U
+
+stdout | test/fallos-seguridad.test.ts
+[dev] sign-in link for creador@example.test: http://localhost:5173/api/auth/verify?token=0rbVK5vEgivGE1S1ZDFLi07Uhgxnklcx
+
+stdout | test/ciclo-de-vida.test.ts
+[dev] sign-in link for creador@example.test: http://localhost:5173/api/auth/verify?token=7Z2eOJ62YIgGbAyciK0E7cdmMzio8dD8
+
+stdout | test/flujo.test.ts
+[dev] sign-in link for creador@example.test: http://localhost:5173/api/auth/verify?token=N8WadhiB9vXelp6LucXlk7zsp6SkYfp8
+
+stdout | test/seguridad-limites.test.ts
+[dev] sign-in link for creador@example.test: http://localhost:5173/api/auth/verify?token=lzHbIx0wbi3bvzWNuRMSFrDzOBRh2H2p
+
+ ✓ test/defectos.test.ts > Defectos encontrados (pruebas de regresión) > DEF-01 un comentario demasiado largo se rechaza con 400 en lugar de recortarse en silencio 103ms
+ ✓ test/flujo.test.ts > Flujo principal: enviar revisión, comentar y decidir > I-01 la creadora envía; la persona revisora marca y comenta; la aprobadora decide y cierra la ronda 209ms
+stdout | test/flujo.test.ts > Flujo principal: enviar revisión, comentar y decidir > I-02 la lista de revisiones de la creadora incluye la revisión enviada y no la de otra persona
+[dev] sign-in link for otra@example.test: http://localhost:5173/api/auth/verify?token=WnLmvDszdleWkVoy5Fl_LsvYdmZiZgV0
+
+ ✓ test/seguridad-limites.test.ts > Aislamiento entre revisiones (autorización sobre recursos) > S-05 un revisor no puede comentar ni decidir sobre ítems de otra revisión 228ms
+ ✓ test/fallos-seguridad.test.ts > Condición excepcional: ronda cerrada > F-01 una ronda cerrada rechaza comentarios nuevos con 409 y no guarda nada 129ms
+ ✓ test/fallos-seguridad.test.ts > Seguridad: acceso y validación > S-01 un enlace de revisor desconocido responde 404 sin datos de ninguna revisión 3ms
+stdout | test/fallos-seguridad.test.ts > Seguridad: acceso y validación > S-02 sin sesión responde 401 y con la sesión de otra creadora responde 404
+[dev] sign-in link for intrusa@example.test: http://localhost:5173/api/auth/verify?token=7hyFCE0YzPldVAAP4AlX8O1a2lbTJ00t
+
+ ✓ test/ciclo-de-vida.test.ts > Hilos de conversación > I-03 la creadora responde, pide una respuesta y la persona revisora la contesta 173ms
+ ✓ test/ronda-2.test.ts > Segunda ronda: del comentario a la versión corregida > A-02 ronda 1 con cambios → comentario hecho → versión 2 → ronda 2 donde la autora confirma la corrección 287ms
+ ✓ test/defectos.test.ts > Defectos encontrados (pruebas de regresión) > DEF-02 no se puede añadir el mismo contacto dos veces a una revisión (sin distinguir mayúsculas) 106ms
+ ✓ test/fallos-seguridad.test.ts > Seguridad: acceso y validación > S-02 sin sesión responde 401 y con la sesión de otra creadora responde 404 143ms
+ ✓ test/fallos-seguridad.test.ts > Seguridad: acceso y validación > S-03 una persona revisora que no es aprobadora no puede decidir ni cerrar (403) 56ms
+stdout | test/ronda-2.test.ts > Segunda ronda: del comentario a la versión corregida > I-16 la creadora cambia el nombre de un ítem, lo borra en borrador y la sesión se cierra con logout
+[dev] sign-in link for salida@example.test: http://localhost:5173/api/auth/verify?token=OFpCp5VdxuuIOYLg9N7d__ef2QpMIP8n
+
+ ✓ test/flujo.test.ts > Flujo principal: enviar revisión, comentar y decidir > I-02 la lista de revisiones de la creadora incluye la revisión enviada y no la de otra persona 20ms
+ ✓ test/ronda-2.test.ts > Segunda ronda: del comentario a la versión corregida > I-16 la creadora cambia el nombre de un ítem, lo borra en borrador y la sesión se cierra con logout 56ms
+ ✓ test/ciclo-de-vida.test.ts > Hilos de conversación > I-04 la creadora marca el comentario como hecho y puede deshacerlo en la misma ronda 115ms
+stdout | test/ronda-2.test.ts > Segunda ronda: del comentario a la versión corregida > I-17 el registro de firma (PDF) solo se entrega a la creadora dueña de la revisión
+[dev] sign-in link for otra2@example.test: http://localhost:5173/api/auth/verify?token=VIbFgjCBYub2-FjjUdlf8k9cFr1xikHz
+
+ ✓ test/seguridad-limites.test.ts > Aislamiento entre revisiones (autorización sobre recursos) > S-06 un revisor no puede responder en un comentario de otra revisión ni descartar el de otra persona 128ms
+ ✓ test/seguridad-limites.test.ts > Entradas manipuladas > S-07 coordenadas fuera de rango, NaN o herramientas desconocidas se limpian y nunca producen un error 500 103ms
+ ✓ test/fallos-seguridad.test.ts > Seguridad: acceso y validación > S-04 se rechazan un correo inválido, un comentario vacío y una revisión sin revisores 63ms
+ ✓ test/ciclo-de-vida.test.ts > Rondas, decisiones y borradores > I-05 «aprobar todo» aprueba solo lo que no tiene comentarios y la ronda se puede cerrar y reabrir como ronda 2 130ms
+ ✓ test/ciclo-de-vida.test.ts > Rondas, decisiones y borradores > I-06 la persona revisora descarta un borrador y lo recupera con «deshacer» 72ms
+ ✓ test/ronda-2.test.ts > Segunda ronda: del comentario a la versión corregida > I-17 el registro de firma (PDF) solo se entrega a la creadora dueña de la revisión 116ms
+ ✓ test/seguridad-limites.test.ts > Entradas manipuladas > S-08 un cuerpo con tipos incorrectos responde 400 y no 500 47ms
+ ✓ test/seguridad-limites.test.ts > Fechas y tiempo extra > I-14 la fecha límite debe estar al menos una hora adelante y no se mueve una vez abierta la ronda 55ms
+ ✓ test/ciclo-de-vida.test.ts > Rondas, decisiones y borradores > I-07 pedir cambios sin ningún comentario abierto se rechaza (needs_comment) 78ms
+ ✓ test/ciclo-de-vida.test.ts > Ciclo de vida de la revisión y de los enlaces > I-08 archivar vuelve los enlaces de solo lectura; borrar exige escribir el título y se puede restaurar 94ms
+ ✓ test/seguridad-limites.test.ts > Fechas y tiempo extra > I-15 la aprobadora pide mover la fecha y la creadora responde 56ms
+ ✓ test/ciclo-de-vida.test.ts > Ciclo de vida de la revisión y de los enlaces > I-09 un enlace nuevo deja el anterior inservible (410) y quitar a una persona le cierra el acceso 85ms
+ ✓ test/ciclo-de-vida.test.ts > Ciclo de vida de la revisión y de los enlaces > I-10 cambiar la persona aprobadora traspasa el rol y quitar a la aprobadora exige elegir reemplazo 60ms
+ ✓ test/ciclo-de-vida.test.ts > Archivos y cuenta > I-11 se rechazan archivos que no son imagen ni PDF y se acepta una versión nueva de un ítem 55ms
+ ✓ test/ciclo-de-vida.test.ts > Archivos y cuenta > I-12 la creadora consulta y cambia su perfil, canales y uso de almacenamiento 3ms
+ ✓ test/ciclo-de-vida.test.ts > Archivos y cuenta > I-13 la persona revisora marca un ítem como visto y lee sus notificaciones 57ms
+
+ Test Files  7 passed (7)
+      Tests  32 passed (32)
+   Start at  21:45:27
+   Duration  3.06s (tests 89%, import 8%, worker 2%, transform 1%, setup 1%)
+
+ % Coverage report from v8
+------------|---------|----------|---------|---------|--------------------------
+File        | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s        
+------------|---------|----------|---------|---------|--------------------------
+All files   |   61.99 |    48.41 |   67.41 |   68.94 |                          
+ crops.ts   |   40.74 |    33.33 |   57.14 |   45.45 | 14-17,36,38-45           
+ db.ts      |   96.15 |    55.55 |     100 |    97.1 | 230-231                  
+ files.ts   |    61.6 |    57.14 |      75 |   71.42 | ...2,101-102,112,130-147 
+ i18n.ts    |   60.37 |    61.81 |    87.5 |    61.9 | 51,61,72-88              
+ index.ts   |   63.24 |    47.64 |   69.79 |   71.94 | ...0,1323-1326,1342-1352 
+ service.ts |   50.23 |    43.14 |   53.06 |   53.62 | ...7-642,652-681,702-704 
+ view.ts    |   80.43 |    54.48 |   86.95 |   84.81 | ...4-112,120,135-136,181 
+------------|---------|----------|---------|---------|--------------------------
+
+=============================== Coverage summary ===============================
+Statements   : 61.99% ( 1199/1934 )
+Branches     : 48.41% ( 674/1392 )
+Functions    : 67.41% ( 209/310 )
+Lines        : 68.94% ( 1061/1539 )
+================================================================================

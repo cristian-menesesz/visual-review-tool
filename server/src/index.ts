@@ -92,6 +92,7 @@ function rememberTz(req: FastifyRequest, table: 'creators' | 'reviewers', row: a
   run(`UPDATE ${table} SET tz = ? WHERE id = ?`, tz, row.id);
 }
 const LANGS = ['en', 'es', 'pt', 'fr', 'de', 'it'];
+const MAX_TEXT = 10_000;
 /** Coerces untrusted input to a string ("" for anything else) so bad bodies give 400s, not 500s. */
 const str = (v: unknown) => (typeof v === 'string' ? v : '');
 // A request with no body is treated as an empty object.
@@ -585,6 +586,8 @@ app.post('/api/reviews/:id/reviewers', async (req) => {
   notCreator(review, contact);
   if (['archived', 'completed'].includes(review.state)) fail(409, 'This review is closed');
   const active = activeReviewers(review.id);
+  // One personal link per person: the same contact can't be added twice.
+  if (active.some((r) => String(r.contact).trim().toLowerCase() === str(contact).trim().toLowerCase())) fail(409, 'That contact is already a reviewer on this review');
   if (active.length >= LIMITS.reviewersPerReview) fail(409, 'A review can have up to {n} reviewers', { n: LIMITS.reviewersPerReview });
   const role = active.some((r) => r.role === 'approver') ? 'reviewer' : 'approver';
   const pos = (one('SELECT MAX(position) n FROM reviewers WHERE review_id = ?', review.id)!.n ?? 0) + 1;
@@ -942,6 +945,8 @@ app.put('/api/r/:token/comments/draft', async (req) => {
   const { reviewer, review } = reviewerFrom(req);
   const round = requireOpenRound(review, reviewer);
   const { id, itemId, page = 1, text = '', marks = [], general = false } = req.body as any;
+  // Nothing a person wrote is silently cut: too long is refused so they can shorten it themselves.
+  if (str(text).length > MAX_TEXT) fail(400, 'Keep the comment under {n} characters', { n: MAX_TEXT });
   const marksClean = cleanMarks(marks);
   const t = now();
   if (id) {
@@ -1331,14 +1336,22 @@ await registerMcp(app);
 
 /* ======================= Start ======================= */
 
-setInterval(() => {
-  try { tick(); expireAudio(); purgeDetachedClips(); } catch (e) { console.error('[tick]', e); }
-  ensureCrops().catch((e) => console.error('[crops]', e));
-  runTranscriptions().catch((e) => console.error('[transcribe]', e));
-  runTextJobs().catch((e) => console.error('[text]', e));
-  runTileJobs().catch((e) => console.error('[tiles]', e));
-}, 15_000);
-startDelivery();
-const port = Number(process.env.PORT ?? 3001);
-await app.listen({ port, host: '0.0.0.0' });
-console.log(`API on http://localhost:${port}`);
+/** In tests the app is driven with app.inject(): no background jobs, no listening socket. */
+const TESTING = !!process.env.VITEST;
+if (!TESTING) {
+  setInterval(() => {
+    try { tick(); expireAudio(); purgeDetachedClips(); } catch (e) { console.error('[tick]', e); }
+    ensureCrops().catch((e) => console.error('[crops]', e));
+    runTranscriptions().catch((e) => console.error('[transcribe]', e));
+    runTextJobs().catch((e) => console.error('[text]', e));
+    runTileJobs().catch((e) => console.error('[tiles]', e));
+  }, 15_000);
+  startDelivery();
+  const port = Number(process.env.PORT ?? 3001);
+  await app.listen({ port, host: '0.0.0.0' });
+  console.log(`API on http://localhost:${port}`);
+} else {
+  await app.ready();
+}
+
+export { app };

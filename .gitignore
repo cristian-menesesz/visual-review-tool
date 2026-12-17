@@ -3,4 +3,5 @@ data/
 dist/
 *.log
 .playwright-mcp/
+server/coverage/
 _design-b/node_modules/
