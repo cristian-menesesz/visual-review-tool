@@ -2,7 +2,7 @@
 
 Herramienta para que una persona creativa comparta trabajos visuales mediante un enlace personal y reciba comentarios marcados directamente sobre la imagen. La persona revisora no necesita cuenta. La descripción completa del producto está en [docs/producto.md](docs/producto.md).
 
-- **Versión entregada:** etiqueta git `v1.0-rc1`.
+- **Versión entregada:** etiqueta git `v1.0-rc2`.
 - **Alcance del MVP:** ver [entrega/requisitos_y_planificacion/alcance-y-backlog.md](entrega/requisitos_y_planificacion/alcance-y-backlog.md).
 - **Expediente técnico:** carpeta [entrega/](entrega/).
 
@@ -53,7 +53,7 @@ Responde `401` con `{"error":"Sign in to continue"}`: la API está activa y exig
 ## Pruebas, cobertura y verificación completa
 
 ```powershell
-npm test            # 32 pruebas
+npm test            # 33 pruebas
 npm run test:cov    # pruebas + cobertura (falla por debajo de 60 %)
 npm run verify      # tipos + pruebas + cobertura + compilación del web
 ```

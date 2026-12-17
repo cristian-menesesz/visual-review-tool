@@ -1,0 +1,51 @@
+% Compilar con XeLaTeX desde esta carpeta: xelatex ficha.tex (usa las fuentes y el logo de ../informe).
+\documentclass[10pt,letterpaper]{article}
+\usepackage{fontspec}
+\setmainfont{InterTight}[Path=../informe/fonts/, Extension=.ttf, UprightFont=*-Regular, BoldFont=*-Bold, ItalicFont=*-Italic, BoldItalicFont=*-BoldItalic]
+\setmonofont{Consolas}[Scale=0.9]
+\usepackage[spanish,es-noshorthands]{babel}
+\usepackage[margin=0.8in]{geometry}
+\usepackage{graphicx}
+\usepackage[table]{xcolor}
+\usepackage{tabularx,array,colortbl}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+\usepackage{xurl}
+\urlstyle{tt}
+\definecolor{navy}{RGB}{30,36,69}
+\definecolor{rowgray}{RGB}{237,237,237}
+\definecolor{rulegray}{RGB}{201,201,201}
+\setlength{\parindent}{0pt}\setlength{\parskip}{0.3em}
+\linespread{1.04}\pagestyle{empty}
+\setlist{nosep,leftmargin=1.2em,itemsep=0.2em}
+\newcommand{\code}[1]{\texttt{#1}}
+\arrayrulecolor{rulegray}\setlength{\arrayrulewidth}{0.5pt}
+\renewcommand{\arraystretch}{1.25}\setlength{\tabcolsep}{5pt}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\begin{document}
+\fontsize{9}{11.2}\selectfont
+\noindent\begin{minipage}[c]{0.28\linewidth}\includegraphics[width=\linewidth]{../informe/upb-logo.png}\end{minipage}%
+\begin{minipage}[c]{0.70\linewidth}\raggedleft
+{\large\bfseries Ficha individual}\\[2pt]Trabajo final integrador {\textemdash} Cristian Meneses\end{minipage}
+\vspace{0.4em}\hrule\vspace{0.6em}
+
+\rowcolors{1}{rowgray}{white}
+\begin{tabularx}{\linewidth}{>{\bfseries\raggedright\arraybackslash}p{3.3cm}L}
+Estudiante & Cristian Meneses. \\
+Modalidad y rol & Individual. Asumí todos los roles técnicos: API, interfaz, pruebas, automatización y expediente de Visual Review Tool. \\
+Aportes propios & (1) Suite de 33 pruebas del API con informe de cobertura y umbral de 60\,\% (commit \code{e7a280c} y prueba R-01 de rutas). (2) Corrección de DEF-01 y DEF-02, con pruebas de regresión escritas antes de corregir (mismo commit). (3) Sistema visual de la interfaz y comentarios en panel lateral, ADR-002 (commits \code{2de885c} y \code{6a89406}). (4) Separación del servidor en capas con la base de datos detrás de un puerto, ADR-004 (commits \code{f8334ab}, \code{01f2a0a} y \code{2e5f7db}). \\
+Referencias verificables & Repositorio \url{https://github.com/cristian-menesesz/visual-review-tool}, etiqueta \code{v1.0-rc2}; \code{server/test/*.test.ts}; ejecución de CI \code{49965180347} (commit \code{a416130}); \code{entrega/pruebas\_y\_cobertura/evidencias/defectos-antes-de-corregir.txt}. \\
+Decisión técnica & \textbf{Problema:} un solo archivo de 1\,357 líneas mezclaba rutas, autenticación, errores y reglas, y no había un punto único para cambiar el motor de datos. \textbf{Alternativas:} dejarlo, reescribir con diseño guiado por el dominio, o refactorizar por capas sin cambiar el comportamiento. \textbf{Elección:} la tercera, con una prueba R-01 que exige las mismas 71 rutas, porque es lo que cabe en el plazo sin arriesgar lo que funciona (ADR-004). Antes, para probar el API sin servidores ni procesos, elegí llamar a la aplicación con \code{inject} sobre SQLite real (ADR-003). \\
+Comprobación personal & Ejecuté \code{npm run verify}. Esperado: tipos sin errores, 33 pruebas aprobadas, cobertura de sentencias sobre 60\,\% y web compilado. Observado: 33 aprobadas, 63,7\,\% de sentencias y 70,4\,\% de líneas. Evidencia: \code{integracion\_y\_entrega/evidencias/verify-ok.txt}. Luego introduje un error de tipos en \code{server/src/view.ts}: la verificación terminó con código 2; al revertirlo volvió a código 0. \\
+Limitación & No hay pruebas de extremo a extremo de la interfaz: el flujo se comprobó a mano y con capturas. Tampoco se probó concurrencia entre procesos. Cambiar a PostgreSQL exige operaciones asíncronas y mover a \code{repos/} las consultas que aún están en \code{service.ts}, \code{view.ts} y parte de las rutas (ADR-004). \\
+\end{tabularx}
+
+\vspace{0.7em}
+{\bfseries Uso de IA}
+\begin{itemize}
+\item \textbf{Modelo:} Claude Sonnet 5.5 (Anthropic), mediante Claude Code.
+\item \textbf{Generación del código:} buena parte del código se generó con el modelo de forma guiada e intencionada: cada bloque se pidió con un objetivo definido y se revisó personalmente antes de usarlo. Las decisiones de alcance, arquitectura y pruebas son mías.
+\item \textbf{Consultor externo:} el modelo también se usó para contrastar el trabajo con el enunciado y señalar requisitos por cubrir.
+\item \textbf{Verificación personal:} las cifras y los textos se contrastaron con la salida ejecutada de \code{npm run verify}, y los criterios, con el enunciado.
+\end{itemize}
+\end{document}

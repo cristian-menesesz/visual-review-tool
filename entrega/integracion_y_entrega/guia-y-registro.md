@@ -2,19 +2,19 @@
 
 ## Proceso automatizado
 
-- **Comando local:** `npm run verify` ejecuta, en orden, la comprobación de tipos del servidor y del web, las 32 pruebas con cobertura (falla por debajo de 60 %) y la compilación del web.
-- **Integración continua:** `.github/workflows/ci.yml` ejecuta `npm ci` y `npm run verify` en cada `push` y `pull_request`, sobre Ubuntu con Node 24, y publica el informe de cobertura como artefacto. El flujo se ejecutó en GitHub Actions: la ejecución [49959126605](https://github.com/cristian-menesesz/visual-review-tool/actions/runs/49959126605) (commit `005e07e`) terminó con éxito en 46 s y publicó el informe de cobertura como artefacto. El commit siguiente solo cambia documentos.
+- **Comando local:** `npm run verify` ejecuta, en orden, la comprobación de tipos del servidor y del web, las 33 pruebas con cobertura (falla por debajo de 60 %) y la compilación del web.
+- **Integración continua:** `.github/workflows/ci.yml` ejecuta `npm ci` y `npm run verify` en cada `push` y `pull_request`, sobre Ubuntu con Node 24, y publica el informe de cobertura como artefacto. El flujo se ejecutó en GitHub Actions: la ejecución [49965180347](https://github.com/cristian-menesesz/visual-review-tool/actions/runs/49965180347) (commit `005e07e`) terminó con éxito en 46 s y publicó el informe de cobertura como artefacto. El commit siguiente solo cambia documentos.
 - **Configuración sin secretos:** no se requiere ninguna variable de entorno.
 
 ## Ejecución registrada
 
 | Ejecución | Versión | Resultado | Registro |
 |---|---|---|---|
-| `npm run verify` | `v1.0-rc1` | Tipos sin errores, 32 pruebas aprobadas, cobertura sobre el umbral, web compilado | [verify-ok.txt](evidencias/verify-ok.txt) |
+| `npm run verify` | `v1.0-rc2` | Tipos sin errores, 33 pruebas aprobadas, cobertura sobre el umbral, web compilado | [verify-ok.txt](evidencias/verify-ok.txt) |
 
 ## Versión candidata
 
-Etiqueta git `v1.0-rc1`. Se ejecuta en entorno controlado con `npm install` y `npm run dev` (ver `README.md`). El repositorio está en GitHub (ver `codigo_o_enlace_repositorio.txt`).
+Etiqueta git `v1.0-rc2`. Se ejecuta en entorno controlado con `npm install` y `npm run dev` (ver `README.md`). El repositorio está en GitHub (ver `codigo_o_enlace_repositorio.txt`).
 
 ## Fallo controlado y recuperación
 
@@ -24,7 +24,7 @@ Etiqueta git `v1.0-rc1`. Se ejecuta en entorno controlado con `npm install` y `n
 | Señal del fallo | `npm run verify` termina con código 2 y el mensaje `error TS2322: Type 'string' is not assignable to type 'number'` |
 | Efecto observable | La verificación se detiene en el primer paso: no se ejecutan pruebas ni la compilación |
 | Acción ejecutada | Se revierte el cambio con la copia previa del archivo |
-| Prueba posterior | `npm run verify` termina con código 0 y 32 pruebas aprobadas |
+| Prueba posterior | `npm run verify` termina con código 0 y 33 pruebas aprobadas |
 | Evidencia | [fallo-controlado.txt](evidencias/fallo-controlado.txt) y [recuperacion.txt](evidencias/recuperacion.txt) |
 | Limitaciones | Es un fallo de compilación provocado en la máquina del autor. No se simuló una caída del servicio en producción |
 
@@ -32,7 +32,7 @@ Etiqueta git `v1.0-rc1`. Se ejecuta en entorno controlado con `npm install` y `n
 
 Los datos están en `data/`. Borrar la carpeta y reiniciar deja el sistema vacío; el servidor recrea la base y las carpetas al arrancar. Una revisión borrada por la creadora se conserva 30 días y se restaura con `POST /api/reviews/:id/restore` (prueba I-08).
 
-## Capturas del flujo real (versión `v1.0-rc1`, datos ficticios)
+## Capturas del flujo real (versión `v1.0-rc2`, datos ficticios)
 
 | Captura | Qué muestra |
 |---|---|

@@ -31,7 +31,7 @@ Fuera del alcance de esta entrega (existen en el código, pero no se verifican n
 ## Diferencias entre lo planificado y lo entregado
 
 - El plan original proponía comentarios flotantes junto a cada marca. Al revisarlos se vio que las tarjetas tapan la obra. Se entregó un panel lateral de comentarios. Ver ADR-002.
-- El plan no incluía pruebas automatizadas del servidor. Se añadieron 32, con informe de cobertura, y salieron dos defectos que se corrigieron (DEF-01 y DEF-02).
+- El plan no incluía pruebas automatizadas del servidor. Se añadieron 33, con informe de cobertura, y salieron dos defectos que se corrigieron (DEF-01 y DEF-02).
 
 ## Bitácora de decisiones y cambios
 
@@ -40,6 +40,7 @@ Fuera del alcance de esta entrega (existen en el código, pero no se verifican n
 | 2026-12-16 | Comentarios en panel lateral y no flotantes | Cristian Meneses | Las tarjetas flotantes tapan la obra | Ver ADR-002 |
 | 2026-12-16 | Dejar el servidor MCP fuera del alcance | Cristian Meneses | No interviene en el flujo central; evitar más complejidad | No se escribe ficha de IA de agente; se declara la exclusión |
 | 2026-12-17 | Exportar la aplicación para pruebas (`export { app }`) y no escuchar puertos en modo prueba | Cristian Meneses | Probar el API real con `inject` sin abrir puertos | Cambio de cuatro líneas en `server/src/index.ts`; reduce el acoplamiento con el arranque |
+| 2026-12-17 | Separar el servidor en capas (rutas, guardas, servicios, repositorios) y poner la base de datos detrás de un puerto | Cristian Meneses | Un archivo de 1 357 líneas mezclaba seis responsabilidades y no había un único punto para cambiar el motor de base de datos | Ver ADR-004; versión `v1.0-rc2`; la prueba R-01 protege la tabla de rutas |
 | 2026-12-17 | Rechazar comentarios de más de 10 000 caracteres y contactos repetidos | Cristian Meneses | Defectos DEF-01 y DEF-02 | Dos reglas nuevas en el API, con pruebas de regresión |
 
 ## Cinco cadenas de trazabilidad

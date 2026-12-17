@@ -5,23 +5,23 @@
 | Fecha | 2026-12-17 |
 | Herramienta | Vitest 5 con cobertura V8 |
 | Comando | `npm run test:cov` (desde la raíz) |
-| Versión | etiqueta `v1.0-rc1` |
+| Versión | etiqueta `v1.0-rc2` |
 | Umbral | `statements` ≥ 60 % y `lines` ≥ 60 %; la ejecución falla por debajo |
 
 ## Resultado
 
 | Métrica | Valor |
 |---|---|
-| Sentencias | 62,0 % (1 199 de 1 934) |
-| Líneas | 68,9 % (1 061 de 1 539) |
-| Funciones | 67,4 % (209 de 310) |
-| Ramas | 48,4 % (674 de 1 392) |
+| Sentencias | 63,7 % (1 318 de 2 070) |
+| Líneas | 70,4 % (1 144 de 1 625) |
+| Funciones | 69,4 % (275 de 396) |
+| Ramas | 48,6 % (678 de 1 395) |
 
 El mínimo del enunciado (60 %) se cumple en sentencias y líneas. Las ramas quedan por debajo: muchas son validaciones de entradas poco comunes que no se probaron una por una.
 
 ## Código incluido en la medición
 
-`server/src/` con estos archivos, que contienen el flujo de revisión del MVP: `index.ts` (rutas), `service.ts` (reglas de rondas y notificaciones), `view.ts` (lo que ve cada rol), `db.ts`, `files.ts`, `crops.ts` e `i18n.ts`.
+`server/src/` con estos archivos, que contienen el flujo de revisión del MVP: `app.ts` e `index.ts` (ensamblado y arranque), `routes/` (rutas), `http/` (guardas y entradas), `services/` (casos de uso), `repos/` (consultas), `db/` y `db.ts` (puerto y adaptador), `service.ts` (reglas de rondas y notificaciones), `view.ts` (lo que ve cada rol), `files.ts`, `crops.ts` e `i18n.ts`.
 
 ## Código excluido y justificación
 

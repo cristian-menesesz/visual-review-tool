@@ -26,45 +26,79 @@
  RUN  v5.1.2 D:/courses/upb/proyecto-de-ingenieria-de-software/ejercicios/final/ProyectoFinal/server
       Coverage enabled with v8
 
-(node:20204) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(node:12696) ExperimentalWarning: SQLite is an experimental feature and might change at any time
 (Use `node --trace-warnings ...` to show where the warning was created)
-(node:26260) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(node:36116) ExperimentalWarning: SQLite is an experimental feature and might change at any time
 (Use `node --trace-warnings ...` to show where the warning was created)
-(node:30668) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(node:22264) ExperimentalWarning: SQLite is an experimental feature and might change at any time
 (Use `node --trace-warnings ...` to show where the warning was created)
-(node:28064) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(node:26072) ExperimentalWarning: SQLite is an experimental feature and might change at any time
 (Use `node --trace-warnings ...` to show where the warning was created)
-(node:9164) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(node:10824) ExperimentalWarning: SQLite is an experimental feature and might change at any time
 (Use `node --trace-warnings ...` to show where the warning was created)
-(node:7240) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(node:2320) ExperimentalWarning: SQLite is an experimental feature and might change at any time
 (Use `node --trace-warnings ...` to show where the warning was created)
-(node:19504) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(node:38908) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:18684) ExperimentalWarning: SQLite is an experimental feature and might change at any time
 (Use `node --trace-warnings ...` to show where the warning was created)
 
- Test Files  7 passed (7)
-      Tests  32 passed (32)
-   Start at  22:06:51
-   Duration  3.45s (tests 90%, import 8%, worker 2%, transform 1%)
+ Test Files  8 passed (8)
+      Tests  33 passed (33)
+   Start at  23:08:51
+   Duration  3.31s (tests 90%, import 7%, worker 2%, transform 1%, setup 1%)
 
  % Coverage report from v8
-------------|---------|----------|---------|---------|--------------------------
-File        | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s        
-------------|---------|----------|---------|---------|--------------------------
-All files   |   61.99 |    48.41 |   67.41 |   68.94 |                          
- crops.ts   |   40.74 |    33.33 |   57.14 |   45.45 | 14-17,36,38-45           
- db.ts      |   96.15 |    55.55 |     100 |    97.1 | 230-231                  
- files.ts   |    61.6 |    57.14 |      75 |   71.42 | ...2,101-102,112,130-147 
- i18n.ts    |   60.37 |    61.81 |    87.5 |    61.9 | 51,61,72-88              
- index.ts   |   63.24 |    47.64 |   69.79 |   71.94 | ...0,1323-1326,1342-1352 
- service.ts |   50.23 |    43.14 |   53.06 |   53.62 | ...7-642,652-681,702-704 
- view.ts    |   80.43 |    54.48 |   86.95 |   84.81 | ...4-112,120,135-136,181 
-------------|---------|----------|---------|---------|--------------------------
+-------------------|---------|----------|---------|---------|-------------------
+File               | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s 
+-------------------|---------|----------|---------|---------|-------------------
+All files          |   63.67 |     48.6 |   69.44 |    70.4 |                   
+ src               |    57.3 |    49.74 |   62.04 |   61.91 |                   
+  app.ts           |      95 |    72.72 |      75 |   93.33 | 25                
+  config.ts        |     100 |       50 |     100 |     100 | 9                 
+  crops.ts         |   40.74 |    33.33 |   57.14 |   45.45 | 14-17,36,38-45    
+  files.ts         |    61.6 |    57.14 |      75 |   71.42 | ...02,112,130-147 
+  i18n.ts          |   60.37 |    61.81 |    87.5 |    61.9 | 51,61,72-88       
+  index.ts         |   18.18 |       25 |       0 |   28.57 | 14-24             
+  service.ts       |   50.46 |    43.14 |   52.52 |   53.93 | ...52-680,701-703 
+  view.ts          |   80.43 |    54.48 |   86.95 |   84.81 | ...20,135-136,181 
+ src/db            |   86.84 |       50 |   63.63 |   91.42 |                   
+  sqlite.ts        |   86.84 |       50 |   63.63 |   91.42 | 223-224,233-239   
+ src/http          |    77.6 |    60.41 |      95 |   85.41 |                   
+  errors.ts        |   71.42 |       45 |     100 |   69.23 | 45-48             
+  guards.ts        |    75.9 |    68.42 |   91.66 |   86.66 | ...04-107,114-115 
+  input.ts         |     100 |    77.77 |     100 |     100 | 8                 
+  uploads.ts       |   76.47 |       30 |     100 |   86.66 | 20-21             
+ src/repos         |   84.31 |      100 |   71.42 |   91.66 |                   
+  accounts.ts      |   85.71 |      100 |   71.42 |     100 |                   
+  notifications.ts |      75 |      100 |      50 |     100 |                   
+  reviewers.ts     |   85.29 |      100 |   68.75 |     100 |                   
+  reviews.ts       |   81.48 |      100 |      75 |   77.77 | 36-37,41-42       
+  rounds.ts        |   85.71 |      100 |      75 |      80 | 10                
+ src/routes        |   65.86 |    46.66 |   72.82 |   74.02 |                   
+  account.ts       |   51.28 |       50 |      50 |   63.33 | 25-29,40-41,45-48 
+  auth.ts          |   95.45 |    66.66 |     100 |     100 | 19-31             
+  dateRequests.ts  |   28.57 |      100 |   33.33 |   28.57 | 8-9,13-15         
+  items.ts         |   61.17 |    40.38 |      50 |   70.42 | ...6,87-89,93-105 
+  ...erComments.ts |   55.49 |    41.42 |   68.75 |   65.77 | ...50-155,169-176 
+  reviewerRound.ts |   63.35 |    43.95 |   76.19 |   68.18 | ...75-180,194-197 
+  reviews.ts       |   92.59 |    76.92 |    87.5 |   94.11 | 98-100            
+  threads.ts       |   85.36 |    70.37 |     100 |     100 | 13-31,37,40-44    
+ src/services      |   58.17 |    45.04 |   75.86 |    67.4 |                   
+  accounts.ts      |   64.28 |       60 |      60 |   66.66 | 33-34,45-51       
+  dateRequests.ts  |   17.56 |    14.47 |   16.66 |   21.05 | 24-33,38-39,44-96 
+  marks.ts         |   86.66 |    60.71 |   88.88 |   94.44 | 23                
+  reviewers.ts     |   62.62 |    48.59 |    87.5 |   76.05 | ...,95-97,101-104 
+  reviews.ts       |   72.09 |    56.66 |     100 |   83.33 | 27-31             
+  rounds.ts        |    62.5 |    48.78 |   71.42 |   80.64 | 53-59             
+  threads.ts       |   72.54 |    59.01 |   66.66 |   84.61 | 14-15,23,50,60-61 
+-------------------|---------|----------|---------|---------|-------------------
 
 =============================== Coverage summary ===============================
-Statements   : 61.99% ( 1199/1934 )
-Branches     : 48.41% ( 674/1392 )
-Functions    : 67.41% ( 209/310 )
-Lines        : 68.94% ( 1061/1539 )
+Statements   : 63.67% ( 1318/2070 )
+Branches     : 48.6% ( 678/1395 )
+Functions    : 69.44% ( 275/396 )
+Lines        : 70.4% ( 1144/1625 )
 ================================================================================
 
 > build
@@ -88,4 +122,4 @@ dist/assets/index-D8iCLFbC.js            1,019.49 kB │ gzip: 312.97 kB
 - Using dynamic import() to code-split the application
 - Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
 - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
-✓ built in 3.16s
+✓ built in 2.46s

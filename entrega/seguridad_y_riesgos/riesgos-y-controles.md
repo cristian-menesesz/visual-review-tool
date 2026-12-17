@@ -1,6 +1,6 @@
 # Riesgos y controles de seguridad
 
-Versión: `v1.0-rc1`. No hay contraseñas, tokens reales ni datos personales en el repositorio: los datos de prueba usan dominios `example.test`.
+Versión: `v1.0-rc2`. No hay contraseñas, tokens reales ni datos personales en el repositorio: los datos de prueba usan dominios `example.test`.
 
 ## Tabla 3. Riesgos y verificación de controles
 
