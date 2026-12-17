@@ -1,4 +1,4 @@
-import { insert, one, run } from '../db.js';
+import { all, insert, one, run } from '../db.js';
 
 /** Repositorio de grabaciones de voz de los comentarios. */
 
@@ -17,3 +17,15 @@ export const attachToComment = (clipId: number, reviewerId: number, commentId: n
 export const setTranscript = (id: number, transcript: string) =>
   run("UPDATE clips SET transcript = ?, transcript_state = 'done' WHERE id = ?", transcript, id);
 export const remove = (id: number) => run('DELETE FROM clips WHERE id = ?', id);
+
+export const countOf = (commentId: any) =>
+  one('SELECT COUNT(*) n FROM clips WHERE comment_id = ?', commentId);
+
+export const detachFrom = (commentId: any) =>
+  run('UPDATE clips SET comment_id = NULL WHERE comment_id = ?', commentId);
+
+export const filesOf = (commentId: any) =>
+  all('SELECT file FROM clips WHERE comment_id = ?', commentId);
+
+export const removeOf = (commentId: any) =>
+  run('DELETE FROM clips WHERE comment_id = ?', commentId);

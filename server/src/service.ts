@@ -6,29 +6,30 @@ import { fmtDateFor, joinList, Lang, recipientLocale, T, tr, trMatch, trn } from
 import { queueCrops } from './crops.js';
 import type { StoredFile } from './files.js';
 import { runTextJobs, runTileJobs } from './textjobs.js';
+import * as repo from './repos/index.js';
 
 /* ---------- Shapes ---------- */
 
 export type Decision = 'approve' | 'small_fixes' | 'changes';
 export const OPEN_STATUSES = ['open', 'not_yet', 'preferred_earlier'];
 
-export const getReview = (id: number) => one('SELECT * FROM reviews WHERE id = ?', id);
+export const getReview = (id: number) => repo.reviews.find(id);
 export const currentRound = (reviewId: number) =>
-  one('SELECT * FROM rounds WHERE review_id = ? ORDER BY number DESC LIMIT 1', reviewId);
+  repo.rounds.latestOf(reviewId);
 export const creatorOf = (reviewId: number) =>
-  one('SELECT c.* FROM creators c JOIN reviews r ON r.creator_id = c.id WHERE r.id = ?', reviewId)!;
+  repo.accounts.creatorOfReview(reviewId)!;
 export const activeReviewers = (reviewId: number) =>
-  all('SELECT * FROM reviewers WHERE review_id = ? AND removed_at IS NULL ORDER BY position', reviewId);
+  repo.reviewers.activeOf(reviewId);
 export const approverOf = (reviewId: number) =>
-  one("SELECT * FROM reviewers WHERE review_id = ? AND removed_at IS NULL AND role = 'approver'", reviewId);
+  repo.reviewers.approverOf(reviewId);
 export const liveItems = (reviewId: number) =>
-  all('SELECT * FROM items WHERE review_id = ? AND removed_at IS NULL ORDER BY position, id', reviewId);
+  repo.items.liveOf(reviewId);
 
 /** Latest decision for an item in a given round, or overall when round is omitted. */
 export function latestDecision(itemId: number, roundNumber?: number) {
   const d = roundNumber == null
-    ? one("SELECT * FROM decisions WHERE item_id = ? AND decision != 'none' ORDER BY id DESC LIMIT 1", itemId)
-    : one('SELECT * FROM decisions WHERE item_id = ? AND round_number = ? ORDER BY id DESC LIMIT 1', itemId, roundNumber);
+    ? repo.decisions.latest(itemId)
+    : repo.decisions.latestInRound(itemId, roundNumber);
   // A reopened item is back to "no decision".
   return d?.decision === 'reopened' ? undefined : d;
 }
@@ -41,17 +42,14 @@ export const undecided = (itemId: number, roundNumber: number) => {
 
 /** The latest reopen of an item, when it is the item's latest decision event. */
 export function reopenedInfo(itemId: number) {
-  const d = one("SELECT d.*, r.name FROM decisions d LEFT JOIN reviewers r ON r.id = d.reviewer_id WHERE item_id = ? AND decision != 'none' ORDER BY d.id DESC LIMIT 1", itemId);
+  const d = repo.decisions.latestWithAuthor(itemId);
   return d?.decision === 'reopened' ? { by: d.name, reason: d.reason, at: d.created_at, round: d.round_number } : null;
 }
 
 /** An item is approved when a closed round (or the open one) left "approve" or "small_fixes" as its latest decision. */
 export function itemApprovedBefore(itemId: number, roundNumber: number) {
   // The latest decision up to this round: one made in this round (including a reopen) means the item is in it.
-  const d = one(
-    "SELECT * FROM decisions WHERE item_id = ? AND round_number <= ? AND decision != 'none' ORDER BY id DESC LIMIT 1",
-    itemId, roundNumber,
-  );
+  const d = repo.decisions.latestUpTo(itemId, roundNumber);
   return !!d && d.round_number < roundNumber && (d.decision === 'approve' || d.decision === 'small_fixes');
 }
 
@@ -59,12 +57,12 @@ export function itemApprovedBefore(itemId: number, roundNumber: number) {
 export function itemDone(itemId: number) {
   const d = latestDecision(itemId);
   if (!d) return false;
-  const r = one('SELECT state FROM rounds WHERE review_id = (SELECT review_id FROM items WHERE id = ?) AND number = ?', itemId, d.round_number);
+  const r = repo.rounds.stateOfItemRound(itemId, d.round_number);
   if (r?.state !== 'closed') return false;
   if (d.decision === 'approve') return true;
   if (d.decision !== 'small_fixes') return false;
-  const final = one('SELECT id FROM final_files WHERE item_id = ?', itemId);
-  const pending = one("SELECT COUNT(*) n FROM comments WHERE item_id = ? AND status = 'fix_list'", itemId)!.n;
+  const final = repo.items.finalFileOf(itemId);
+  const pending = repo.comments.countFixList(itemId)!.n;
   return !!final && pending === 0;
 }
 
@@ -97,7 +95,7 @@ const PLAIN_TEMPLATES = [
 
 /** The title of a comment's item, for messages that name a comment ("comment #2 (Poster)"). */
 export const itemTitleOf = (commentId: number): string =>
-  one('SELECT i.title FROM comments c JOIN items i ON i.id = c.item_id WHERE c.id = ?', commentId)?.title ?? '';
+  repo.comments.itemTitle(commentId)?.title ?? '';
 
 /**
  * In-app notification, plus a message when the event needs someone to act.
@@ -113,10 +111,7 @@ export function notify(opts: {
   const { lang, tz } = recipientLocale(opts.to);
   const fmt: Fmt = (at) => fmtDateFor(at, lang, tz);
   const text = typeof opts.text === 'function' ? opts.text(lang, fmt) : trMatch(lang, opts.text, PLAIN_TEMPLATES);
-  const id = insert(
-    'INSERT INTO notifications (review_id, recipient_kind, recipient_id, text, link, sends_message, created_at, kind) VALUES (?,?,?,?,?,?,?,?)',
-    opts.reviewId, opts.to.kind, opts.to.id, text, opts.link ?? null, opts.message ? 1 : 0, t, opts.kind ?? null,
-  );
+  const id = repo.notifications.insertNotification(opts.reviewId, opts.to.kind, opts.to.id, text, opts.link ?? null, opts.message ? 1 : 0, t, opts.kind ?? null);
   if (!opts.message) return id;
   const review = getReview(opts.reviewId)!;
   const creator = creatorOf(opts.reviewId);
@@ -156,21 +151,17 @@ export const reviewerLink = (tokenStr: string) => `${PUBLIC_URL}/r/${tokenStr}`;
 /* ---------- Comment events ---------- */
 
 export function commentEvent(commentId: number, actor: string, event: string, roundNumber?: number) {
-  insert('INSERT INTO comment_events (comment_id, at, actor, event, round_number) VALUES (?,?,?,?,?)', commentId, now(), actor, event, roundNumber ?? null);
+  repo.comments.insertEvent(commentId, now(), actor, event, roundNumber ?? null);
 }
 
 /* ---------- Sending ---------- */
 
 /** Sends a reviewer's saved comments in the current round. Returns how many were sent. */
 export function sendReviewerComments(reviewerId: number, opts: { automatic?: boolean; note?: string; itemId?: number } = {}) {
-  const r = one('SELECT * FROM reviewers WHERE id = ?', reviewerId)!;
+  const r = repo.reviewers.findReviewer(reviewerId)!;
   const round = currentRound(r.review_id)!;
   const t = now();
-  const states = opts.automatic ? "('saved','draft')" : "('saved')";
-  const rows = all(
-    `SELECT c.* FROM comments c WHERE c.reviewer_id = ? AND c.state IN ${states} ${opts.itemId ? 'AND c.item_id = ?' : ''}`,
-    ...(opts.itemId ? [reviewerId, opts.itemId] : [reviewerId]),
-  ).filter((c) => c.state === 'saved' || hasContent(c));
+  const rows = repo.comments.sendable(reviewerId, !!opts.automatic, opts.itemId).filter((c) => c.state === 'saved' || hasContent(c));
   for (const c of rows) {
     let number = c.number;
     if (number == null) number = nextNumber(c.item_id);
@@ -178,22 +169,19 @@ export function sendReviewerComments(reviewerId: number, opts: { automatic?: boo
     if (c.box_json == null) {
       const marks = JSON.parse(c.marks_json || '[]');
       const box = c.general || !marks.length ? { x: 0, y: 0, w: 1, h: 1 } : unionBox(marks);
-      run('UPDATE comments SET box_json = ?, general = ? WHERE id = ?', JSON.stringify(box), c.general || !marks.length ? 1 : 0, c.id);
+      repo.comments.setBox(JSON.stringify(box), c.general || !marks.length ? 1 : 0, c.id);
     }
-    run(
-      "UPDATE comments SET state = 'sent', sent_at = ?, number = ?, history_note = COALESCE(?, history_note), visible_since = COALESCE(visible_since, ?) WHERE id = ?",
-      t, number, opts.note ?? null, t, c.id,
-    );
+    repo.comments.markSent(t, number, opts.note ?? null, t, c.id);
     commentEvent(c.id, r.name, opts.note ?? 'sent', round.number);
-    for (const q of all('SELECT * FROM questions WHERE comment_id = ? AND cleared_at IS NULL AND delivered_at IS NULL', c.id))
+    for (const q of repo.threads.undeliveredOf(c.id))
       deliverQuestion(q.id);
   }
   // Drafts with no content at the lock are simply empty panels: nothing to keep.
   if (opts.automatic) {
-    for (const d of all("SELECT id FROM comments WHERE reviewer_id = ? AND state = 'draft'", reviewerId)) deleteComment(d.id);
+    for (const d of repo.comments.draftsOf(reviewerId)) deleteComment(d.id);
   }
   // An automatic send with nothing in it is not a send: the reviewer still shows as not sent.
-  if (!opts.itemId && !(opts.automatic && rows.length === 0)) insert('INSERT INTO reviewer_sends (reviewer_id, round_id, sent_at, count, automatic) VALUES (?,?,?,?,?)', reviewerId, round.id, t, rows.length, opts.automatic ? 1 : 0);
+  if (!opts.itemId && !(opts.automatic && rows.length === 0)) repo.rounds.insertSend(reviewerId, round.id, t, rows.length, opts.automatic ? 1 : 0);
   // Every comment with marks ends up with a crop, including ones sent without a Save (after the transaction commits).
   if (rows.length) queueCrops();
   return rows.length;
@@ -201,30 +189,30 @@ export function sendReviewerComments(reviewerId: number, opts: { automatic?: boo
 
 export function hasContent(c: any) {
   return (c.text ?? '').trim().length > 0 || JSON.parse(c.marks_json || '[]').length > 0 || c.general === 1
-    || (c.id != null && one('SELECT COUNT(*) n FROM clips WHERE comment_id = ?', c.id)!.n > 0);
+    || (c.id != null && repo.clips.countOf(c.id)!.n > 0);
 }
 
 /** Comment numbers are per item and permanent: a discarded comment's number is never reused. */
 export function nextNumber(itemId: number) {
-  const max = one('SELECT MAX(number) n FROM comments WHERE item_id = ?', itemId)!.n ?? 0;
-  const last = one('SELECT last_number n FROM items WHERE id = ?', itemId)!.n ?? 0;
+  const max = repo.comments.maxNumber(itemId)!.n ?? 0;
+  const last = repo.items.lastNumber(itemId)!.n ?? 0;
   const n = Math.max(max, last) + 1;
-  run('UPDATE items SET last_number = ? WHERE id = ?', n, itemId);
+  repo.items.setLastNumber(n, itemId);
   return n;
 }
 
 /** Removes a comment and everything hanging off it (used only for unsent comments). */
 export function deleteComment(id: number, opts: { keepClips?: boolean } = {}) {
   // A discarded comment's recordings are detached, not lost, so its Undo can bring them back.
-  if (opts.keepClips) run('UPDATE clips SET comment_id = NULL WHERE comment_id = ?', id);
+  if (opts.keepClips) repo.clips.detachFrom(id);
   else {
-    for (const k of all('SELECT file FROM clips WHERE comment_id = ?', id)) { try { rmSync(path.join(FILES_DIR, k.file), { force: true }); } catch { /* gone */ } }
-    run('DELETE FROM clips WHERE comment_id = ?', id);
+    for (const k of repo.clips.filesOf(id)) { try { rmSync(path.join(FILES_DIR, k.file), { force: true }); } catch { /* gone */ } }
+    repo.clips.removeOf(id);
   }
-  run('DELETE FROM replies WHERE comment_id = ?', id);
-  run('DELETE FROM questions WHERE comment_id = ?', id);
-  run('DELETE FROM comment_events WHERE comment_id = ?', id);
-  run('DELETE FROM comments WHERE id = ?', id);
+  repo.threads.removeRepliesOf(id);
+  repo.threads.removeQuestionsOf(id);
+  repo.comments.removeEventsOf(id);
+  repo.comments.remove(id);
 }
 
 /** A date in English and UTC (logs and agent tools). Messages to people use the recipient's format (see notify). */
@@ -237,26 +225,26 @@ export function fmtDate(at: number) {
  * waits so that a burst of questions to the same person within ~10 minutes goes out as one (see flushQuestionBursts).
  */
 export function deliverQuestion(questionId: number) {
-  const q = one('SELECT * FROM questions WHERE id = ?', questionId)!;
+  const q = repo.threads.findQuestion(questionId)!;
   if (q.delivered_at) return;
-  const c = one('SELECT c.*, i.review_id FROM comments c JOIN items i ON i.id = c.item_id WHERE c.id = ?', q.comment_id)!;
+  const c = repo.comments.findWithReview(q.comment_id)!;
   const reviewId = c.review_id;
   const t = now();
-  run('UPDATE questions SET delivered_at = ? WHERE id = ?', t, q.id);
+  repo.threads.markDelivered(t, q.id);
   const { asker, to, link } = questionParties(q, reviewId);
   const nid = notify({
     reviewId, to, link, kind: 'question',
     text: (lang) => tr(lang, '{asker} has a question for you on comment #{n} ({item}).', { asker, n: c.number, item: itemTitleOf(c.id) }),
   });
   // The message itself goes out grouped with the rest of the burst, a few minutes later.
-  if (nid) run('UPDATE notifications SET sends_message = 1 WHERE id = ?', nid);
+  if (nid) repo.notifications.markSendsMessage(nid);
 }
 
 function questionParties(q: any, reviewId: number) {
   const review = getReview(reviewId)!;
-  const asker = q.asker_kind === 'creator' ? creatorOf(reviewId).name : one('SELECT name FROM reviewers WHERE id = ?', q.asker_reviewer_id)!.name as string;
+  const asker = q.asker_kind === 'creator' ? creatorOf(reviewId).name : repo.reviewers.nameOf(q.asker_reviewer_id)!.name as string;
   const to = q.target_kind === 'creator' ? { kind: 'creator' as const, id: review.creator_id as number } : { kind: 'reviewer' as const, id: q.target_reviewer_id as number };
-  const link = to.kind === 'creator' ? `${PUBLIC_URL}/reviews/${reviewId}` : reviewerLink(one('SELECT token FROM reviewers WHERE id = ?', to.id)!.token);
+  const link = to.kind === 'creator' ? `${PUBLIC_URL}/reviews/${reviewId}` : reviewerLink(repo.reviewers.tokenOf(to.id)!.token);
   return { asker, to, link };
 }
 
@@ -268,10 +256,7 @@ export const QUESTION_REMINDER_MS = 24 * 3600e3;
  * ("Ana has 8 questions for you"), with one combined reminder. Run by tick().
  */
 export function flushQuestionBursts(t = now()) {
-  const pending = all(
-    `SELECT q.*, i.review_id FROM questions q JOIN comments c ON c.id = q.comment_id JOIN items i ON i.id = c.item_id
-     WHERE q.delivered_at IS NOT NULL AND q.messaged_at IS NULL ORDER BY q.delivered_at, q.id`,
-  );
+  const pending = repo.threads.deliveredNotMessaged();
   const groups = new Map<string, any[]>();
   for (const q of pending) {
     const key = `${q.review_id}:${q.asker_kind}:${q.asker_reviewer_id ?? 0}:${q.target_kind}:${q.target_reviewer_id ?? 0}`;
@@ -282,11 +267,11 @@ export function flushQuestionBursts(t = now()) {
     if (t - first.delivered_at < QUESTION_BURST_MS) continue;
     const burst = qs.filter((q) => q.delivered_at <= first.delivered_at + QUESTION_BURST_MS);
     const live = burst.filter((q) => q.cleared_at == null);
-    for (const q of burst) run('UPDATE questions SET messaged_at = ?, burst_id = ? WHERE id = ?', t, first.id, q.id);
+    for (const q of burst) repo.threads.markMessaged(t, first.id, q.id);
     if (!live.length) continue; // all answered or cleared before the message went out
     const { asker, to, link } = questionParties(first, first.review_id);
     const n = live.length;
-    const num = n === 1 ? one('SELECT number FROM comments WHERE id = ?', live[0].comment_id)!.number : null;
+    const num = n === 1 ? repo.comments.numberOf(live[0].comment_id)!.number : null;
     const item = n === 1 ? itemTitleOf(live[0].comment_id) : '';
     messageOnly({
       reviewId: first.review_id, to, link,
@@ -296,16 +281,11 @@ export function flushQuestionBursts(t = now()) {
     });
   }
   // One reminder per burst, 24 h after it, unless every question in it was answered or cleared.
-  const due = all(
-    `SELECT q.*, i.review_id, c.number FROM questions q JOIN comments c ON c.id = q.comment_id JOIN items i ON i.id = c.item_id
-     WHERE q.burst_id IS NOT NULL AND q.reminded_at IS NULL AND q.messaged_at IS NOT NULL
-       AND q.burst_id IN (SELECT burst_id FROM questions WHERE id = burst_id AND delivered_at <= ?)`,
-    t - QUESTION_REMINDER_MS,
-  );
+  const due = repo.threads.dueForReminder(t - QUESTION_REMINDER_MS);
   const bursts = new Map<number, any[]>();
   for (const q of due) bursts.set(q.burst_id, [...(bursts.get(q.burst_id) ?? []), q]);
   for (const qs of bursts.values()) {
-    for (const q of qs) run('UPDATE questions SET reminded_at = ? WHERE id = ?', t, q.id);
+    for (const q of qs) repo.threads.markReminded(t, q.id);
     const open = qs.filter((q) => q.cleared_at == null);
     if (!open.length) continue;
     const review = getReview(open[0].review_id);
@@ -331,20 +311,14 @@ export function openRound(reviewId: number, dueAt: number) {
   if (prev && prev.state === 'closed' && expected) {
     const rec = prev.record_json ? JSON.parse(prev.record_json) : {};
     rec.vExpected = { ...(rec.vExpected ?? {}), at: expected, deliveredAt: t, met: t <= expected, late: t > expected };
-    run('UPDATE rounds SET record_json = ? WHERE id = ?', JSON.stringify(rec), prev.id);
+    repo.rounds.setRecord(JSON.stringify(rec), prev.id);
   }
-  const id = insert('INSERT INTO rounds (review_id, number, state, due_at, opened_at) VALUES (?,?,?,?,?)', reviewId, number, 'open', dueAt, t);
+  const id = repo.rounds.insertRound(reviewId, number, 'open', dueAt, t);
   // Versions waiting to be sent go out with this round.
-  run(
-    'UPDATE versions SET round_number = ? WHERE round_number IS NULL AND item_id IN (SELECT id FROM items WHERE review_id = ?)',
-    number, reviewId,
-  );
-  run("UPDATE reviews SET state = 'active', v_expected_at = NULL, updated_at = ? WHERE id = ?", t, reviewId);
+  repo.versions.assignRound(number, reviewId);
+  repo.reviews.activate(t, reviewId);
   const creator = creatorOf(reviewId);
-  const waiting = one(
-    `SELECT COUNT(*) n FROM questions q JOIN comments c ON c.id = q.comment_id JOIN items i ON i.id = c.item_id
-     WHERE i.review_id = ? AND q.cleared_at IS NULL`, reviewId,
-  )!.n;
+  const waiting = repo.threads.countOpenOfReview(reviewId)!.n;
   for (const r of activeReviewers(reviewId)) {
     const text = (lang: Lang, fmt: Fmt) =>
       number === 1
@@ -366,7 +340,7 @@ export function closeRound(reviewId: number, reason: 'approver' | 'lock', opts: 
     const note = reason === 'lock' ? 'sent automatically at the deadline' : `sent when ${approverOf(reviewId)?.name ?? 'the Approver'} closed the round`;
     const unsentBy: string[] = [];
     for (const r of activeReviewers(reviewId)) {
-      const sentBefore = one('SELECT COUNT(*) n FROM reviewer_sends WHERE reviewer_id = ? AND round_id = ?', r.id, round.id)!.n > 0;
+      const sentBefore = repo.rounds.sendCount(r.id, round.id)!.n > 0;
       const n = sendReviewerComments(r.id, { automatic: true, note });
       if (!sentBefore) unsentBy.push(r.name);
       if (n > 0)
@@ -381,12 +355,8 @@ export function closeRound(reviewId: number, reason: 'approver' | 'lock', opts: 
     }
 
     // A carried-over comment marked done with no response at the close stays open.
-    for (const c of all(
-      `SELECT c.id FROM comments c JOIN items i ON i.id = c.item_id WHERE i.review_id = ? AND c.state = 'sent' AND c.status = 'done'
-       AND (SELECT round_number FROM comment_events e WHERE e.comment_id = c.id AND e.event LIKE 'marked done%' ORDER BY e.id DESC LIMIT 1) < ?`,
-      reviewId, round.number,
-    )) {
-      run("UPDATE comments SET status = 'open' WHERE id = ?", c.id);
+    for (const c of repo.comments.doneInEarlierRound(reviewId, round.number)) {
+      repo.comments.reopen(c.id);
       commentEvent(c.id, 'system', 'no response: still open', round.number);
     }
 
@@ -395,42 +365,35 @@ export function closeRound(reviewId: number, reason: 'approver' | 'lock', opts: 
     const record: any = { round: round.number, closedAt: t, reason, items: [], notSent: unsentBy, vExpectedAt };
     for (const item of roundItems(reviewId, round.number)) {
       const d = latestDecision(item.id, round.number);
-      const open = all(
-        `SELECT id FROM comments WHERE item_id = ? AND state = 'sent' AND status IN ('open','not_yet','preferred_earlier','done')`,
-        item.id,
-      );
+      const open = repo.comments.pendingOfItem(item.id);
       if (d?.decision === 'approve') {
         for (const c of open) {
-          run("UPDATE comments SET prev_status = status, status = 'closed_approved' WHERE id = ?", c.id);
+          repo.comments.closeAsApproved(c.id);
           commentEvent(c.id, 'system', 'Closed: item approved', round.number);
         }
       } else if (d?.decision === 'small_fixes') {
         for (const c of open) {
-          run("UPDATE comments SET prev_status = status, status = 'fix_list' WHERE id = ? AND status != 'done'", c.id);
+          repo.comments.moveToFixList(c.id);
         }
       } else if (!d) {
         const approver = approverOf(reviewId);
-        if (approver) insert('INSERT INTO decisions (item_id, round_number, reviewer_id, decision, created_at) VALUES (?,?,?,?,?)',
-          item.id, round.number, approver.id, 'none', t);
+        if (approver) repo.decisions.record(item.id, round.number, approver.id, 'none', t);
       }
       record.items.push({
         itemId: item.id, title: item.title, decision: d?.decision ?? 'none',
-        open: all("SELECT id FROM comments WHERE item_id = ? AND state = 'sent' AND status IN ('open','not_yet','preferred_earlier','fix_list')", item.id).length,
+        open: repo.comments.openOfItem(item.id).length,
       });
     }
-    record.openQuestions = one(
-      `SELECT COUNT(*) n FROM questions q JOIN comments c ON c.id = q.comment_id JOIN items i ON i.id = c.item_id WHERE i.review_id = ? AND q.cleared_at IS NULL`,
-      reviewId,
-    )!.n;
+    record.openQuestions = repo.threads.countOpenOfReview(reviewId)!.n;
     // A round can close more than once (after more time was given): earlier records are kept.
     if (round.record_json) {
       const prevRec = JSON.parse(round.record_json);
       record.earlier = [...(prevRec.earlier ?? []), { ...prevRec, earlier: undefined }];
     }
-    const grace = one('SELECT * FROM graces WHERE round_id = ? AND ended_at IS NULL', round.id);
-    if (grace) run('UPDATE graces SET ended_at = ?, end_reason = ? WHERE id = ?', t, opts.graceEnd ?? 'time', grace.id);
+    const grace = repo.graces.activeOf(round.id);
+    if (grace) repo.graces.end(t, opts.graceEnd ?? 'time', grace.id);
     if (grace) record.afterMoreTime = true;
-    run('UPDATE rounds SET state = ?, closed_at = ?, close_reason = ?, record_json = ?, grace_until = NULL WHERE id = ?', 'closed', t, reason, JSON.stringify(record), round.id);
+    repo.rounds.close('closed', t, reason, JSON.stringify(record), round.id);
 
     const approverName = approverOf(reviewId)?.name;
     const closed = (lang: Lang, fmt: Fmt) => {
@@ -461,7 +424,7 @@ export function maybeComplete(reviewId: number) {
     const review = getReview(reviewId)!;
     if (review.state === 'completed') return true;
     const t = now();
-    run("UPDATE reviews SET state = 'completed', completed_at = ?, updated_at = ? WHERE id = ?", t, t, reviewId);
+    repo.reviews.complete(t, t, reviewId);
     // In-app only (blueprint: "the review completed or archived" sends no message).
     if (review.state === 'active')
       notify({ reviewId, to: { kind: 'creator', id: review.creator_id }, kind: 'completed', link: `${PUBLIC_URL}/reviews/${reviewId}`,
@@ -474,7 +437,7 @@ export function maybeComplete(reviewId: number) {
 /* ---------- Questions ("Needs an answer") ---------- */
 
 export function openQuestion(commentId: number) {
-  return one('SELECT * FROM questions WHERE comment_id = ? AND cleared_at IS NULL ORDER BY id DESC LIMIT 1', commentId);
+  return repo.threads.openQuestionOf(commentId);
 }
 
 /* ---------- Background job: the lock and reminders ---------- */
@@ -485,23 +448,23 @@ export function tick() {
   purgeDeleted(t);
   flushQuestionBursts(t);
   vExpectedChecks(t);
-  for (const round of all("SELECT * FROM rounds WHERE state = 'open' AND COALESCE(grace_until, due_at) <= ?", t)) {
+  for (const round of repo.rounds.dueBy(t)) {
     const review = getReview(round.review_id);
     if (review?.state !== 'active') continue;
     console.log(`[lock] round ${round.number} of review ${round.review_id}`);
     closeRound(round.review_id, 'lock');
   }
   // Feedback due soon: 24 h before, or at the halfway point for rounds shorter than 48 h.
-  for (const round of all("SELECT * FROM rounds WHERE state = 'open' AND reminded = 0 AND grace_until IS NULL")) {
+  for (const round of repo.rounds.needingReminder()) {
     const len = round.due_at - round.opened_at;
     const at = len < 48 * 3600e3 ? round.opened_at + len / 2 : round.due_at - 24 * 3600e3;
     if (t < at) continue;
-    run('UPDATE rounds SET reminded = 1 WHERE id = ?', round.id);
+    repo.rounds.markReminded(round.id);
     for (const r of activeReviewers(round.review_id)) {
-      const sent = one('SELECT COUNT(*) n FROM reviewer_sends WHERE reviewer_id = ? AND round_id = ?', r.id, round.id)!.n > 0;
+      const sent = repo.rounds.sendCount(r.id, round.id)!.n > 0;
       const undecided = r.role === 'approver' && roundItems(round.review_id, round.number).some((i) => !latestDecision(i.id, round.number));
       if (sent && !undecided) continue;
-      const unsent = one("SELECT COUNT(*) n FROM comments WHERE reviewer_id = ? AND state = 'saved'", r.id)!.n;
+      const unsent = repo.comments.countSavedOf(r.id)!.n;
       notify({
         reviewId: round.review_id, to: { kind: 'reviewer', id: r.id },
         text: (lang, fmt) => tr(lang, 'Feedback due {date}.', { date: fmt(round.due_at) })
@@ -524,7 +487,7 @@ export function vExpectedReminderAt(closedAt: number, expectedAt: number) {
  * at the date a missed-date snapshot is recorded (what's open, and that the date was missed). Threads stay open.
  */
 function vExpectedChecks(t: number) {
-  for (const review of all("SELECT * FROM reviews WHERE state = 'active' AND v_expected_at IS NOT NULL")) {
+  for (const review of repo.reviews.withExpectedVersion()) {
     const round = currentRound(review.id);
     if (!round || round.state !== 'closed' || !round.closed_at) continue;
     const at = review.v_expected_at as number;
@@ -532,19 +495,12 @@ function vExpectedChecks(t: number) {
     const v = round.number + 1;
     if (t >= at) {
       if (round.v_missed_for === at) continue;
-      const open = one(
-        `SELECT COUNT(*) n FROM comments c JOIN items i ON i.id = c.item_id WHERE i.review_id = ? AND i.removed_at IS NULL AND c.state = 'sent'
-         AND c.status IN ('open','not_yet','preferred_earlier','fix_list')`, review.id,
-      )!.n;
-      const done = one(
-        `SELECT COUNT(*) n FROM comments c JOIN items i ON i.id = c.item_id WHERE i.review_id = ? AND i.removed_at IS NULL AND c.state = 'sent' AND c.status = 'done'`, review.id,
-      )!.n;
-      const questions = one(
-        `SELECT COUNT(*) n FROM questions q JOIN comments c ON c.id = q.comment_id JOIN items i ON i.id = c.item_id WHERE i.review_id = ? AND q.cleared_at IS NULL`, review.id,
-      )!.n;
+      const open = repo.comments.countOpenOfReview(review.id)!.n;
+      const done = repo.comments.countDoneOfReview(review.id)!.n;
+      const questions = repo.threads.countOpenOfReview(review.id)!.n;
       const rec = round.record_json ? JSON.parse(round.record_json) : {};
       rec.vExpected = { ...(rec.vExpected ?? {}), at, missed: true, snapshotAt: t, open, done, questions };
-      run('UPDATE rounds SET record_json = ?, v_missed_for = ?, v_reminded_for = COALESCE(v_reminded_for, ?) WHERE id = ?', JSON.stringify(rec), at, at, round.id);
+      repo.rounds.setVersionMiss(JSON.stringify(rec), at, at, round.id);
       notify({
         reviewId: review.id, to: { kind: 'creator', id: review.creator_id }, link, kind: 'v_expected_missed',
         text: (lang, fmt) => tr(lang, '"v{v} expected" ({date}) has passed and is recorded as missed. You can still send the new version.', { v, date: fmt(at) })
@@ -554,7 +510,7 @@ function vExpectedChecks(t: number) {
       continue;
     }
     if (round.v_reminded_for === at || t < vExpectedReminderAt(round.closed_at, at)) continue;
-    run('UPDATE rounds SET v_reminded_for = ? WHERE id = ?', at, round.id);
+    repo.rounds.setVersionReminded(at, round.id);
     notify({
       reviewId: review.id, to: { kind: 'creator', id: review.creator_id }, link, message: true, kind: 'v_expected_soon',
       text: (lang, fmt) => tr(lang, '"v{v} expected" is {date}.', { v, date: fmt(at) }),
@@ -564,10 +520,10 @@ function vExpectedChecks(t: number) {
 
 /* ---------- More time (grace) ---------- */
 
-export const activeGrace = (roundId: number) => one('SELECT * FROM graces WHERE round_id = ? AND ended_at IS NULL', roundId);
+export const activeGrace = (roundId: number) => repo.graces.activeOf(roundId);
 
 const sentManually = (reviewerId: number, roundId: number, since = 0) =>
-  one('SELECT COUNT(*) n FROM reviewer_sends WHERE reviewer_id = ? AND round_id = ? AND automatic = 0 AND sent_at >= ?', reviewerId, roundId, since)!.n > 0;
+  repo.rounds.manualSendsSince(reviewerId, roundId, since)!.n > 0;
 
 /** What a reviewer may do in the open round: during extra time only those it was given to can work. */
 export function roundAccess(reviewer: any, round: any) {
@@ -589,19 +545,18 @@ export function giveGrace(reviewId: number, ms: number) {
     const undecidedItems = roundItems(reviewId, round.number).filter((i) => undecided(i.id, round.number));
     const approver = approverOf(reviewId);
     const until = t + ms;
-    insert('INSERT INTO graces (round_id, given_at, until, reviewer_ids, approver_decides) VALUES (?,?,?,?,?)',
-      round.id, t, until, JSON.stringify(owe.map((r) => r.id)), undecidedItems.length ? 1 : 0);
-    run("UPDATE rounds SET state = 'open', grace_until = ?, closed_at = NULL WHERE id = ?", until, round.id);
+    repo.graces.insertGrace(round.id, t, until, JSON.stringify(owe.map((r) => r.id)), undecidedItems.length ? 1 : 0);
+    repo.rounds.reopenWithGrace(until, round.id);
     const told = new Set<number>();
     const timeText = new Date(until).toISOString();
     for (const r of owe) told.add(r.id);
     if (approver && undecidedItems.length) told.add(approver.id);
     for (const id of told) {
-      const r = one('SELECT * FROM reviewers WHERE id = ?', id)!;
+      const r = repo.reviewers.findReviewer(id)!;
       notify({ reviewId, to: { kind: 'reviewer', id }, text: (lang, fmt) => tr(lang, 'Reopened for you until {date}.', { date: fmt(until) }), link: reviewerLink(r.token), message: true, kind: 'grace' });
     }
     void timeText;
-    return { until, told: [...told].map((id) => one('SELECT name FROM reviewers WHERE id = ?', id)!.name) };
+    return { until, told: [...told].map((id) => repo.reviewers.nameOf(id)!.name) };
   });
 }
 
@@ -621,10 +576,7 @@ export function maybeEndGrace(reviewId: number) {
 /* ---------- Asking to move a date ---------- */
 
 export function dateRequestPayload(reviewId: number) {
-  return all(
-    `SELECT d.*, r.name requester_name FROM date_requests d LEFT JOIN reviewers r ON r.id = d.requester_reviewer_id
-     WHERE d.review_id = ? ORDER BY d.id DESC LIMIT 20`, reviewId,
-  ).map((d) => ({
+  return repo.dateRequests.recentOf(reviewId).map((d) => ({
     id: d.id, kind: d.kind, requesterKind: d.requester_kind, requesterName: d.requester_kind === 'creator' ? creatorOf(reviewId).name : d.requester_name,
     currentAt: d.current_at, proposedAt: d.proposed_at, reason: d.reason, state: d.state, answerReason: d.answer_reason,
     createdAt: d.created_at, answeredAt: d.answered_at, expiresAt: d.current_at,
@@ -632,8 +584,8 @@ export function dateRequestPayload(reviewId: number) {
 }
 
 function expireDateRequests(t: number) {
-  for (const d of all("SELECT * FROM date_requests WHERE state = 'pending' AND current_at <= ?", t)) {
-    run("UPDATE date_requests SET state = 'expired', answered_at = ? WHERE id = ?", t, d.id);
+  for (const d of repo.dateRequests.pendingDueBy(t)) {
+    repo.dateRequests.expire(t, d.id);
     const approver = approverOf(d.review_id);
     const text = (lang: Lang, fmt: Fmt) => d.kind === 'due'
       ? tr(lang, 'The request to move the feedback due date to {date} expired. The date stayed {current}.', { date: fmt(d.proposed_at), current: fmt(d.current_at) })
@@ -649,34 +601,9 @@ export const RECOVERY_MS = 30 * 24 * 3600e3;
 
 /** Removes a deleted review's files and content for good, once its recovery period is over. */
 export function purgeDeleted(t = now()) {
-  for (const r of all("SELECT * FROM reviews WHERE state = 'deleted' AND purged_at IS NULL AND deleted_at <= ?", t - RECOVERY_MS)) {
-    const items = all('SELECT id FROM items WHERE review_id = ?', r.id).map((i) => i.id);
-    const inItems = items.length ? `(${items.join(',')})` : '(NULL)';
-    const files = [
-      ...all(`SELECT file, display_file, tiles_base FROM versions WHERE item_id IN ${inItems}`).flatMap((v) => [v.file, v.display_file, `${v.file}.words.json`, v.tiles_base && `${v.tiles_base}_files`, v.tiles_base && `${v.tiles_base}.dzi`]),
-      ...all(`SELECT crop_file FROM comments WHERE item_id IN ${inItems}`).map((c) => c.crop_file),
-      ...all(`SELECT k.file FROM clips k JOIN comments c ON c.id = k.comment_id WHERE c.item_id IN ${inItems}`).map((k) => k.file),
-    ].filter(Boolean) as string[];
-    for (const f of files) { try { rmSync(path.join(FILES_DIR, f), { force: true, recursive: true }); } catch { /* already gone */ } }
-    const reviewerIds = all('SELECT id FROM reviewers WHERE review_id = ?', r.id).map((x) => x.id);
-    const inRev = reviewerIds.length ? `(${reviewerIds.join(',')})` : '(NULL)';
-    withoutIntegrityChecks(() => {
-      tx(() => {
-        const commentIds = `(SELECT id FROM comments WHERE item_id IN ${inItems})`;
-        for (const sql of [
-          `DELETE FROM clips WHERE comment_id IN ${commentIds}`, `DELETE FROM replies WHERE comment_id IN ${commentIds}`, `DELETE FROM questions WHERE comment_id IN ${commentIds}`,
-          `DELETE FROM comment_events WHERE comment_id IN ${commentIds}`, `DELETE FROM comments WHERE item_id IN ${inItems}`,
-          `DELETE FROM decisions WHERE item_id IN ${inItems}`, `DELETE FROM final_files WHERE item_id IN ${inItems}`,
-          `DELETE FROM versions WHERE item_id IN ${inItems}`, `DELETE FROM items WHERE review_id = ${r.id}`,
-          `DELETE FROM link_opens WHERE reviewer_id IN ${inRev}`, `DELETE FROM item_views WHERE reviewer_id IN ${inRev}`, `DELETE FROM reviewer_sends WHERE reviewer_id IN ${inRev}`,
-          `DELETE FROM old_tokens WHERE reviewer_id IN ${inRev}`, `DELETE FROM not_me WHERE reviewer_id IN ${inRev}`,
-          `DELETE FROM graces WHERE round_id IN (SELECT id FROM rounds WHERE review_id = ${r.id})`,
-          `DELETE FROM date_requests WHERE review_id = ${r.id}`, `DELETE FROM notifications WHERE review_id = ${r.id}`,
-          `UPDATE reviewers SET token = 'purged-' || id, contact = '' WHERE review_id = ${r.id}`,
-        ]) exec(sql);
-        run('UPDATE reviews SET purged_at = ? WHERE id = ?', t, r.id);
-      });
-    });
+  for (const r of repo.reviews.purgeable(t - RECOVERY_MS)) {
+    for (const f of repo.purge.filesOfReview(r.id)) { try { rmSync(path.join(FILES_DIR, f), { force: true, recursive: true }); } catch { /* already gone */ } }
+    repo.purge.eraseReview(r.id, t);
     console.log(`[purge] review ${r.id}`);
   }
 }
@@ -687,12 +614,7 @@ export const QUOTA_BYTES = Number(process.env.STORAGE_QUOTA_BYTES ?? 2 * 1024 **
 const mbText = (n: number) => (n >= 1024 ** 3 ? `${(n / 1024 ** 3).toFixed(1)} GB` : `${Math.max(1, Math.round(n / 1024 ** 2))} MB`);
 
 export function storageByReview(creatorId: number) {
-  return all(
-    `SELECT r.id, r.title, r.created_at,
-       COALESCE((SELECT SUM(v.size) FROM versions v JOIN items i ON i.id = v.item_id WHERE i.review_id = r.id), 0)
-       + COALESCE((SELECT SUM(k.size) FROM clips k JOIN comments c ON c.id = k.comment_id JOIN items i2 ON i2.id = c.item_id WHERE i2.review_id = r.id AND k.audio_deleted_at IS NULL), 0) bytes
-     FROM reviews r WHERE r.creator_id = ? AND r.purged_at IS NULL ORDER BY bytes DESC`, creatorId,
-  );
+  return repo.reviews.storageByReview(creatorId);
 }
 export function storageUsed(creatorId: number) {
   return storageByReview(creatorId).reduce((n, r) => n + r.bytes, 0);
@@ -707,14 +629,9 @@ export function quotaError(creatorId: number, lang: Lang) {
 
 /** Stores a new version row; text recognition and tiles run in the background and never block sending. */
 export function insertVersion(itemId: number, s: StoredFile, roundNumber: number | null) {
-  const number = (one('SELECT MAX(number) n FROM versions WHERE item_id = ?', itemId)!.n ?? 0) + 1;
-  const id = insert(
-    `INSERT INTO versions (item_id, number, kind, file, display_file, original_name, mime, size, width, height, page_count, pages_json, cmyk, has_alpha, round_number, created_at)
-     VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
-    itemId, number, s.kind, s.file, s.displayFile, s.originalName, s.mime, s.size, s.width, s.height, s.pageCount,
-    s.pages ? JSON.stringify(s.pages) : null, s.cmyk ? 1 : 0, s.hasAlpha ? 1 : 0, roundNumber, now(),
-  );
-  run("UPDATE versions SET text_state = 'pending' WHERE id = ?", id);
+  const number = (repo.versions.maxNumber(itemId)!.n ?? 0) + 1;
+  const id = repo.versions.insertVersion(itemId, number, s.kind, s.file, s.displayFile, s.originalName, s.mime, s.size, s.width, s.height, s.pageCount, s.pages ? JSON.stringify(s.pages) : null, s.cmyk ? 1 : 0, s.hasAlpha ? 1 : 0, roundNumber, now());
+  repo.versions.markTextPending(id);
   setTimeout(() => { runTileJobs().catch((e) => console.error('[tiles]', e)); runTextJobs().catch((e) => console.error('[text]', e)); }, 50);
   return id;
 }

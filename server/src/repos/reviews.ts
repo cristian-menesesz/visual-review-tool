@@ -45,3 +45,25 @@ export const touch = (id: number) => run('UPDATE reviews SET updated_at = ? WHER
 /** Fecha esperada de la versión siguiente; vacía la borra. */
 export const setVExpectedOrClear = (id: number, at: number | null) => run('UPDATE reviews SET v_expected_at = ? WHERE id = ?', at, id);
 export const reactivate = (id: number, at: number) => run("UPDATE reviews SET state = 'active', updated_at = ? WHERE id = ?", at, id);
+
+export const find = (id: any) =>
+  one('SELECT * FROM reviews WHERE id = ?', id);
+
+export const activate = (updatedAt: any, id: any) =>
+  run("UPDATE reviews SET state = 'active', v_expected_at = NULL, updated_at = ? WHERE id = ?", updatedAt, id);
+
+export const complete = (completedAt: any, updatedAt: any, id: any) =>
+  run("UPDATE reviews SET state = 'completed', completed_at = ?, updated_at = ? WHERE id = ?", completedAt, updatedAt, id);
+
+export const withExpectedVersion = () =>
+  all("SELECT * FROM reviews WHERE state = 'active' AND v_expected_at IS NOT NULL");
+
+export const storageByReview = (creatorId: any) =>
+  all(`SELECT r.id, r.title, r.created_at,
+       COALESCE((SELECT SUM(v.size) FROM versions v JOIN items i ON i.id = v.item_id WHERE i.review_id = r.id), 0)
+       + COALESCE((SELECT SUM(k.size) FROM clips k JOIN comments c ON c.id = k.comment_id JOIN items i2 ON i2.id = c.item_id WHERE i2.review_id = r.id AND k.audio_deleted_at IS NULL), 0) bytes
+     FROM reviews r WHERE r.creator_id = ? AND r.purged_at IS NULL ORDER BY bytes DESC`, creatorId);
+
+/** Revisiones borradas cuyo período de recuperación ya terminó. */
+export const purgeable = (before: number) =>
+  all<Row>("SELECT * FROM reviews WHERE state = 'deleted' AND purged_at IS NULL AND deleted_at <= ?", before);

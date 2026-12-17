@@ -1,4 +1,4 @@
-import { insert, now, one, run } from '../db.js';
+import { all, insert, now, one, run } from '../db.js';
 
 /** Repositorio de ítems de una revisión (cada ítem es un archivo que se revisa) y de sus archivos finales. */
 
@@ -17,3 +17,15 @@ export const setTitle = (id: number, title: string) => run('UPDATE items SET tit
 export const markRemoved = (id: number) => run('UPDATE items SET removed_at = ? WHERE id = ?', now(), id);
 export const insertFinalFile = (itemId: number, versionId: number) =>
   insert('INSERT INTO final_files (item_id, version_id, created_at) VALUES (?,?,?)', itemId, versionId, now());
+
+export const liveOf = (reviewId: any) =>
+  all('SELECT * FROM items WHERE review_id = ? AND removed_at IS NULL ORDER BY position, id', reviewId);
+
+export const finalFileOf = (itemId: any) =>
+  one('SELECT id FROM final_files WHERE item_id = ?', itemId);
+
+export const lastNumber = (itemId: any) =>
+  one('SELECT last_number n FROM items WHERE id = ?', itemId);
+
+export const setLastNumber = (lastNumber: any, itemId: any) =>
+  run('UPDATE items SET last_number = ? WHERE id = ?', lastNumber, itemId);

@@ -32,3 +32,5 @@ export const deleteSessionsOf = (creatorId: number) => run('DELETE FROM sessions
 export const setTimeZone = (table: 'creators' | 'reviewers', id: number, tz: string) =>
   run(`UPDATE ${table} SET tz = ? WHERE id = ?`, tz, id);
 
+export const creatorOfReview = (reviewId: any) =>
+  one('SELECT c.* FROM creators c JOIN reviews r ON r.creator_id = c.id WHERE r.id = ?', reviewId);

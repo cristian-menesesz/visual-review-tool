@@ -66,3 +66,67 @@ export const insertReopenNote = (itemId: number, reviewerId: number, versionId: 
   insert(`INSERT INTO comments (item_id, reviewer_id, version_id, page, round_number, number, text, marks_json, box_json, general, state, status, created_at, updated_at, sent_at, visible_since)
           VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
     itemId, reviewerId, versionId, 1, roundNumber, number, text, '[]', JSON.stringify({ x: 0, y: 0, w: 1, h: 1 }), 1, 'sent', 'open', at, at, at, at);
+
+export const countFixList = (itemId: any) =>
+  one("SELECT COUNT(*) n FROM comments WHERE item_id = ? AND status = 'fix_list'", itemId);
+
+export const itemTitle = (commentId: any) =>
+  one('SELECT i.title FROM comments c JOIN items i ON i.id = c.item_id WHERE c.id = ?', commentId);
+
+export const insertEvent = (commentId: any, at: any, actor: any, event: any, roundNumber: any) =>
+  insert('INSERT INTO comment_events (comment_id, at, actor, event, round_number) VALUES (?,?,?,?,?)', commentId, at, actor, event, roundNumber);
+
+export const setBox = (boxJson: any, general: any, id: any) =>
+  run('UPDATE comments SET box_json = ?, general = ? WHERE id = ?', boxJson, general, id);
+
+export const markSent = (sentAt: any, number: any, note: any, visibleSince: any, id: any) =>
+  run("UPDATE comments SET state = 'sent', sent_at = ?, number = ?, history_note = COALESCE(?, history_note), visible_since = COALESCE(visible_since, ?) WHERE id = ?", sentAt, number, note, visibleSince, id);
+
+export const draftsOf = (reviewerId: any) =>
+  all("SELECT id FROM comments WHERE reviewer_id = ? AND state = 'draft'", reviewerId);
+
+export const maxNumber = (itemId: any) =>
+  one('SELECT MAX(number) n FROM comments WHERE item_id = ?', itemId);
+
+export const removeEventsOf = (commentId: any) =>
+  run('DELETE FROM comment_events WHERE comment_id = ?', commentId);
+
+export const remove = (id: any) =>
+  run('DELETE FROM comments WHERE id = ?', id);
+
+export const numberOf = (id: any) =>
+  one('SELECT number FROM comments WHERE id = ?', id);
+
+export const doneInEarlierRound = (reviewId: any, roundNumber: any) =>
+  all(`SELECT c.id FROM comments c JOIN items i ON i.id = c.item_id WHERE i.review_id = ? AND c.state = 'sent' AND c.status = 'done'
+       AND (SELECT round_number FROM comment_events e WHERE e.comment_id = c.id AND e.event LIKE 'marked done%' ORDER BY e.id DESC LIMIT 1) < ?`, reviewId, roundNumber);
+
+export const reopen = (id: any) =>
+  run("UPDATE comments SET status = 'open' WHERE id = ?", id);
+
+export const pendingOfItem = (itemId: any) =>
+  all(`SELECT id FROM comments WHERE item_id = ? AND state = 'sent' AND status IN ('open','not_yet','preferred_earlier','done')`, itemId);
+
+export const closeAsApproved = (id: any) =>
+  run("UPDATE comments SET prev_status = status, status = 'closed_approved' WHERE id = ?", id);
+
+export const moveToFixList = (id: any) =>
+  run("UPDATE comments SET prev_status = status, status = 'fix_list' WHERE id = ? AND status != 'done'", id);
+
+export const openOfItem = (itemId: any) =>
+  all("SELECT id FROM comments WHERE item_id = ? AND state = 'sent' AND status IN ('open','not_yet','preferred_earlier','fix_list')", itemId);
+
+export const countSavedOf = (reviewerId: any) =>
+  one("SELECT COUNT(*) n FROM comments WHERE reviewer_id = ? AND state = 'saved'", reviewerId);
+
+export const countOpenOfReview = (reviewId: any) =>
+  one(`SELECT COUNT(*) n FROM comments c JOIN items i ON i.id = c.item_id WHERE i.review_id = ? AND i.removed_at IS NULL AND c.state = 'sent'
+         AND c.status IN ('open','not_yet','preferred_earlier','fix_list')`, reviewId);
+
+export const countDoneOfReview = (reviewId: any) =>
+  one(`SELECT COUNT(*) n FROM comments c JOIN items i ON i.id = c.item_id WHERE i.review_id = ? AND i.removed_at IS NULL AND c.state = 'sent' AND c.status = 'done'`, reviewId);
+
+/** Comentarios de un revisor listos para enviar. Un envío automático (al cerrar la ronda) incluye también los borradores. */
+export const sendable = (reviewerId: number, automatic: boolean, itemId?: number) =>
+  all<Row>(`SELECT c.* FROM comments c WHERE c.reviewer_id = ? AND c.state IN ${automatic ? "('saved','draft')" : "('saved')"} ${itemId ? 'AND c.item_id = ?' : ''}`,
+    ...(itemId ? [reviewerId, itemId] : [reviewerId]));

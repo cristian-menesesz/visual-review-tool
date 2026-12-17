@@ -1,4 +1,4 @@
-import { insert, now, one, run } from '../db.js';
+import { all, insert, now, one, run } from '../db.js';
 
 /** Repositorio de solicitudes para mover una fecha (límite de comentarios o «v2 esperada»). */
 
@@ -17,3 +17,13 @@ export const accept = (id: number, reason: string | null, at: number) =>
   run("UPDATE date_requests SET state = 'accepted', answer_reason = ?, answered_at = ? WHERE id = ?", reason, at, id);
 export const decline = (id: number, reason: string | null, at: number) =>
   run("UPDATE date_requests SET state = 'declined', answer_reason = ?, answered_at = ? WHERE id = ?", reason, at, id);
+
+export const recentOf = (reviewId: any) =>
+  all(`SELECT d.*, r.name requester_name FROM date_requests d LEFT JOIN reviewers r ON r.id = d.requester_reviewer_id
+     WHERE d.review_id = ? ORDER BY d.id DESC LIMIT 20`, reviewId);
+
+export const pendingDueBy = (at: any) =>
+  all("SELECT * FROM date_requests WHERE state = 'pending' AND current_at <= ?", at);
+
+export const expire = (at: any, id: any) =>
+  run("UPDATE date_requests SET state = 'expired', answered_at = ? WHERE id = ?", at, id);

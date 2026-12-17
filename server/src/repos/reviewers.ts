@@ -1,4 +1,4 @@
-import { insert, now, one, run } from '../db.js';
+import { all, insert, now, one, run } from '../db.js';
 
 /** Repositorio de revisores: sus datos, su rol y su enlace personal (con los enlaces reemplazados). */
 
@@ -51,3 +51,15 @@ export const lastNotMe = (reviewerId: number) =>
 export const undoNotMe = (id: number) => run('UPDATE not_me SET undone_at = ? WHERE id = ?', now(), id);
 export const recordNotMe = (reviewerId: number, notificationId: number) =>
   insert('INSERT INTO not_me (reviewer_id, notification_id, created_at) VALUES (?,?,?)', reviewerId, notificationId, now());
+
+export const activeOf = (reviewId: any) =>
+  all('SELECT * FROM reviewers WHERE review_id = ? AND removed_at IS NULL ORDER BY position', reviewId);
+
+export const approverOf = (reviewId: any) =>
+  one("SELECT * FROM reviewers WHERE review_id = ? AND removed_at IS NULL AND role = 'approver'", reviewId);
+
+export const nameOf = (id: any) =>
+  one('SELECT name FROM reviewers WHERE id = ?', id);
+
+export const tokenOf = (id: any) =>
+  one('SELECT token FROM reviewers WHERE id = ?', id);
