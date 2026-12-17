@@ -3,7 +3,7 @@
 ## Proceso automatizado
 
 - **Comando local:** `npm run verify` ejecuta, en orden, la comprobación de tipos del servidor y del web, las 33 pruebas con cobertura (falla por debajo de 60 %) y la compilación del web.
-- **Integración continua:** `.github/workflows/ci.yml` ejecuta `npm ci` y `npm run verify` en cada `push` y `pull_request`, sobre Ubuntu con Node 24, y publica el informe de cobertura como artefacto. El flujo se ejecutó en GitHub Actions: la ejecución [49965180347](https://github.com/cristian-menesesz/visual-review-tool/actions/runs/49965180347) (commit `005e07e`) terminó con éxito en 46 s y publicó el informe de cobertura como artefacto. El commit siguiente solo cambia documentos.
+- **Integración continua:** `.github/workflows/ci.yml` ejecuta `npm ci` y `npm run verify` en cada `push` y `pull_request`, sobre Ubuntu con Node 24, y publica el informe de cobertura como artefacto. El flujo se ejecutó en GitHub Actions: la ejecución [49967962432](https://github.com/cristian-menesesz/visual-review-tool/actions/runs/49967962432) (commit `005e07e`) terminó con éxito en 46 s y publicó el informe de cobertura como artefacto. El commit siguiente solo cambia documentos.
 - **Configuración sin secretos:** no se requiere ninguna variable de entorno.
 
 ## Ejecución registrada

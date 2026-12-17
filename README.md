@@ -76,3 +76,19 @@ Cada prueba crea su propia base de datos en una carpeta temporal y la descarta. 
 | `web/` | Interfaz React (sistema visual «mesa de luz») |
 | `scripts/` | Datos de prueba |
 | `entrega/` | Expediente técnico |
+
+### Estructura del servidor (`server/src/`)
+
+La dependencia va en un solo sentido, de arriba abajo (ver [ADR-004](entrega/arquitectura_y_decisiones/adr-004-servidor-modular-por-capas.md)):
+
+| Carpeta o archivo | Responsabilidad |
+|---|---|
+| `index.ts`, `app.ts` | `app.ts` arma la aplicación; `index.ts` la pone a escuchar y programa tareas |
+| `routes/` | Un archivo por área (`reviews`, `reviewers`, `items`, `reviewerComments`...): leen la petición, llaman a un caso de uso y responden |
+| `http/` | Guardas de acceso (sesión o enlace personal), validación de entradas, errores |
+| `services/`, `service.ts` | Casos de uso y reglas de rondas |
+| `repos/` | Consultas agrupadas por tabla; es el único lugar con SQL junto con `db/` |
+| `db/` | `port.ts` (interfaz `Database`) y `sqlite.ts` (adaptador SQLite con esquema y migraciones) |
+| `view.ts` | Datos que ve cada rol |
+| `files.ts`, `crops.ts`, `delivery.ts`, `i18n.ts` | Archivos y recortes, entrega de mensajes y traducciones |
+

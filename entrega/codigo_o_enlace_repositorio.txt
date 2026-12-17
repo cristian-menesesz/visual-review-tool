@@ -2,7 +2,7 @@ Repositorio : https://github.com/cristian-menesesz/visual-review-tool
 Rama: main
 Versión entregada: etiqueta v1.0-rc2
 Integración continua: https://github.com/cristian-menesesz/visual-review-tool/actions
-Ejecución identificable: https://github.com/cristian-menesesz/visual-review-tool/actions/runs/49965180347 (commit a416130, verify aprobado en 36 s)
+Ejecución identificable: https://github.com/cristian-menesesz/visual-review-tool/actions/runs/49967962432 (commit fe675cf, verify aprobado en 42 s)
 Para clonar la versión entregada:
   git clone https://github.com/cristian-menesesz/visual-review-tool
   git checkout v1.0-rc2
