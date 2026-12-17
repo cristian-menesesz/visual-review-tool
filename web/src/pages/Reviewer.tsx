@@ -720,7 +720,12 @@ function ReviewWorkspace({ data, base, token, reload, uploads, onNotMe }: { data
             {!phone && <button className="btn sm" onClick={() => { setMenu(false); setKeys(true); }}>{t('Keyboard shortcuts (?)')}</button>}
           </div>
         )}
-        <b className="grow hide-phone" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 'min(10em, 18vw)' }} title={review.title}>{review.title}</b>
+        <b className="hide-phone title-b" title={review.title}>{review.title}</b>
+        {!phone && !(queueOpen && toCheck.length > 0) && (
+          <ItemIndex tabs items={items} selected={item.id}
+            onSelect={(id) => { if (composer) closeComposer(); setItemId(id); setPage(1); setSelected(null); }}
+            badge={(it) => ({ count: it.comments.filter((c: any) => c.state !== 'draft').length })} />
+        )}
         <span className="spacer" />
         <UpdatesButton notifications={data.notifications ?? []} base={base} reload={reload} compact={phone} />
         <span className={`due ${mins < 60 ? 'soon' : ''}`} title={when(access.graceUntil ?? round.dueAt, { standalone: true })}>{access.graceUntil
@@ -747,9 +752,9 @@ function ReviewWorkspace({ data, base, token, reload, uploads, onNotMe }: { data
         <CheckQueue list={toCheck} data={data} ctx={ctx} base={base} reload={reload} close={closeQueue} colorOf={colorOf} />
       ) : (
       <div className="ws-body" ref={bodyRef}>
-        <ItemIndex items={items} selected={item.id} collapsed={phone && sheetState === 'full'}
+        {phone && <ItemIndex items={items} selected={item.id} collapsed={sheetState === 'full'}
           onSelect={(id) => { if (composer) closeComposer(); setItemId(id); setPage(1); setSelected(null); }}
-          badge={(it) => ({ count: it.comments.filter((c: any) => c.state !== 'draft').length, seen: seen.has(it.id), decision: isApprover && it.inRound ? (it.currentDecision ? ({ approve: '✓', small_fixes: '✓·', changes: '↻' } as any)[it.currentDecision] : '·') : undefined })} />
+          badge={(it) => ({ count: it.comments.filter((c: any) => c.state !== 'draft').length, seen: seen.has(it.id), decision: isApprover && it.inRound ? (it.currentDecision ? ({ approve: '✓', small_fixes: '✓·', changes: '↻' } as any)[it.currentDecision] : '·') : undefined })} />}
 
         <div className="ws-center" style={phone ? { paddingTop: sheetState === 'full' ? 0 : 86, paddingBottom: bodyH ? { collapsed: 64, half: Math.round(bodyH * 0.46), full: Math.round(bodyH * 0.88) }[sheetState] : { collapsed: 64, half: '46vh', full: '88vh' }[sheetState] } : undefined}>
           {phone && cmp.other && <button className="btn sm view-btn no-stage" onClick={() => setViewOpen(!viewOpen)}>{t('View')}</button>}

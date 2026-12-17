@@ -5,11 +5,31 @@ import { Thumb } from './media';
 import { Avatar } from './ui';
 import { t } from '../i18n';
 
-export function ItemIndex({ items, selected, onSelect, badge, collapsed }: {
+export function ItemIndex({ items, selected, onSelect, badge, collapsed, tabs }: {
   items: any[]; selected: number; onSelect: (id: number, page?: number) => void;
   badge?: (item: any) => { count?: number; decision?: string; seen?: boolean };
   collapsed?: boolean;
+  /** Design B: items as pill tabs (small thumbnail + title) for the top bar, instead of the left rail. */
+  tabs?: boolean;
 }) {
+  if (tabs) {
+    return (
+      <div className="tabs" role="tablist">
+        {items.map((it) => {
+          const v = it.versions.at(-1);
+          const b = badge?.(it) ?? {};
+          return (
+            <button key={it.id} role="tab" aria-selected={it.id === selected} className={`tab ${it.id === selected ? 'is-on' : ''}`} onClick={() => onSelect(it.id)} title={it.title}>
+              <span className="tab-tn">{v && <Thumb version={v} max={56} />}</span>
+              <span className="tab-t">{it.title}</span>
+              {!!b.count && <span className="tab-n">{b.count}</span>}
+              {b.decision && <span className="tab-d">{b.decision}</span>}
+            </button>
+          );
+        })}
+      </div>
+    );
+  }
   return (
     <div className={`ws-index ${collapsed ? 'collapsed' : ''}`}>
       {items.map((it) => {
