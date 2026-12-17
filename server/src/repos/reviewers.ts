@@ -39,3 +39,15 @@ export const replaceToken = (id: number, oldToken: string, newToken: string) => 
   run('INSERT INTO old_tokens (token, reviewer_id, replaced_at) VALUES (?,?,?) ON CONFLICT DO NOTHING', oldToken, id, now());
   run('UPDATE reviewers SET token = ? WHERE id = ?', newToken, id);
 };
+
+export const lastLinkOpen = (id: number) => one<Row>('SELECT at, device FROM link_opens WHERE reviewer_id = ? ORDER BY id DESC LIMIT 1', id);
+export const recordLinkOpen = (id: number, device: string) =>
+  run('INSERT INTO link_opens (reviewer_id, at, device) VALUES (?,?,?)', id, now(), device);
+export const recordItemView = (reviewerId: number, itemId: number, versionId: number) =>
+  run('INSERT INTO item_views (reviewer_id, item_id, version_id, at) VALUES (?,?,?,?) ON CONFLICT DO NOTHING', reviewerId, itemId, versionId, now());
+/** «¿No eres tú?»: aviso del revisor y su deshacer. */
+export const lastNotMe = (reviewerId: number) =>
+  one<Row>('SELECT * FROM not_me WHERE reviewer_id = ? AND undone_at IS NULL ORDER BY id DESC LIMIT 1', reviewerId);
+export const undoNotMe = (id: number) => run('UPDATE not_me SET undone_at = ? WHERE id = ?', now(), id);
+export const recordNotMe = (reviewerId: number, notificationId: number) =>
+  insert('INSERT INTO not_me (reviewer_id, notification_id, created_at) VALUES (?,?,?)', reviewerId, notificationId, now());

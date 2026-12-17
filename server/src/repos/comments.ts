@@ -1,4 +1,4 @@
-import { all, one, run } from '../db.js';
+import { all, insert, now, one, run } from '../db.js';
 
 /** Repositorio de comentarios (se amplía por etapas: hoy solo las consultas que necesitan otros módulos). */
 
@@ -25,3 +25,44 @@ export const setStatusClearingNote = (id: number, status: string) => run('UPDATE
 /** Clip de voz de un revisor junto con el estado de su comentario. */
 export const findClipOfReviewer = (id: number, reviewerId: number) =>
   one<Row>('SELECT k.*, c.state comment_state FROM clips k JOIN comments c ON c.id = k.comment_id WHERE k.id = ? AND k.reviewer_id = ?', id, reviewerId);
+
+export const insertDraft = (c: { itemId: number; reviewerId: number; versionId: number; page: number | null; roundNumber: number; text: string; marksJson: string; general: boolean }) => {
+  const t = now();
+  return insert('INSERT INTO comments (item_id, reviewer_id, version_id, page, round_number, text, marks_json, general, state, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)',
+    c.itemId, c.reviewerId, c.versionId, c.page, c.roundNumber, c.text, c.marksJson, c.general ? 1 : 0, 'draft', t, t);
+};
+export const updateContent = (id: number, text: string, marksJson: string, general: boolean, edited: number) =>
+  run('UPDATE comments SET text = ?, marks_json = ?, general = ?, updated_at = ?, edited = ? WHERE id = ?', text, marksJson, general ? 1 : 0, now(), edited, id);
+/** Guarda el comentario (de borrador a «guardado») con su número, su recorte y el área marcada. */
+export const markSaved = (id: number, number: number, boxJson: string, general: boolean, crop: string | null) =>
+  run("UPDATE comments SET state = 'saved', number = ?, box_json = ?, general = ?, crop_file = ?, visible_since = COALESCE(visible_since, ?), updated_at = ? WHERE id = ?",
+    number, boxJson, general ? 1 : 0, crop, now(), now(), id);
+export const setStatus = (id: number, status: string) => run('UPDATE comments SET status = ? WHERE id = ?', status, id);
+export const skip = (id: number, previousStatus: string) => run("UPDATE comments SET status = 'skipped', prev_status = ? WHERE id = ?", previousStatus, id);
+export const unskip = (id: number) => run('UPDATE comments SET status = COALESCE(prev_status, ?), prev_status = NULL WHERE id = ?', 'open', id);
+/** Última vez que se omitió el comentario, para saber en qué ronda y si aún se puede deshacer. */
+export const lastSkipEvent = (id: number) =>
+  one<Row>("SELECT round_number FROM comment_events WHERE comment_id = ? AND event LIKE 'Skipped%' ORDER BY id DESC LIMIT 1", id);
+/** Alguien más (otra persona distinta del revisor) ya respondió en el hilo. */
+export const otherParticipant = (commentId: number, reviewerId: number) =>
+  one<Row>('SELECT r.name FROM replies p LEFT JOIN reviewers r ON r.id = p.reviewer_id WHERE p.comment_id = ? AND (p.reviewer_id IS NULL OR p.reviewer_id != ?) LIMIT 1', commentId, reviewerId);
+
+/** Títulos de los ítems donde el revisor tiene comentarios guardados sin enviar. */
+export const titlesWithSavedComments = (reviewerId: number) =>
+  all<Row>("SELECT i.title FROM items i WHERE i.id IN (SELECT item_id FROM comments WHERE reviewer_id = ? AND state = 'saved') ORDER BY i.position, i.id", reviewerId)
+    .map((i) => i.title as string);
+/** Comentarios que aún piden trabajo (o los guardados del propio revisor): sin ellos no se puede pedir cambios. */
+export const countPendingForDecision = (itemId: number, reviewerId: number) =>
+  one<Row>(`SELECT COUNT(*) n FROM comments WHERE item_id = ? AND ((state = 'sent' AND status IN ('open','not_yet','preferred_earlier','done')) OR (reviewer_id = ? AND state = 'saved'))`, itemId, reviewerId)!.n as number;
+export const countUnresolved = (itemId: number) =>
+  one<Row>("SELECT COUNT(*) n FROM comments WHERE item_id = ? AND state IN ('saved','sent') AND status IN ('open','not_yet','preferred_earlier','done','fix_list')", itemId)!.n as number;
+/** Comentarios cerrados por aprobación o en lista de arreglos, que vuelven a abrirse al reabrir el ítem. */
+export const closedByApproval = (itemId: number) =>
+  all<Row>("SELECT * FROM comments WHERE item_id = ? AND state = 'sent' AND status IN ('closed_approved','fix_list')", itemId);
+export const restorePreviousStatus = (id: number) =>
+  run('UPDATE comments SET status = COALESCE(prev_status, ?), prev_status = NULL WHERE id = ?', 'open', id);
+/** Comentario general ya enviado que deja constancia del motivo al reabrir un ítem entre rondas. */
+export const insertReopenNote = (itemId: number, reviewerId: number, versionId: number, roundNumber: number, number: number, text: string, at: number) =>
+  insert(`INSERT INTO comments (item_id, reviewer_id, version_id, page, round_number, number, text, marks_json, box_json, general, state, status, created_at, updated_at, sent_at, visible_since)
+          VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+    itemId, reviewerId, versionId, 1, roundNumber, number, text, '[]', JSON.stringify({ x: 0, y: 0, w: 1, h: 1 }), 1, 'sent', 'open', at, at, at, at);

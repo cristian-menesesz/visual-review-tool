@@ -15,3 +15,6 @@ export const carriedOverCommentIds = (reviewId: number) =>
 export const find = (id: number) => one<Row>('SELECT * FROM rounds WHERE id = ?', id);
 /** Mueve el límite de comentarios de una ronda y permite que vuelva a recordarse. */
 export const setDueDate = (id: number, dueAt: number) => run('UPDATE rounds SET due_at = ?, reminded = 0 WHERE id = ?', dueAt, id);
+/** ¿Este revisor ya envió sus comentarios en la ronda (a mano o automáticamente)? */
+export const hasSent = (reviewerId: number, roundId: number) =>
+  (one<Row>('SELECT COUNT(*) n FROM reviewer_sends WHERE reviewer_id = ? AND round_id = ?', reviewerId, roundId)!.n as number) > 0;

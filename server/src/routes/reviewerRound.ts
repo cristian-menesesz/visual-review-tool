@@ -1,5 +1,13 @@
 import type { FastifyInstance } from 'fastify';
-import { all, insert, now, one, run, token, tx } from '../db.js';
+import { now, token, tx } from '../db.js';
+import * as comments from '../repos/comments.js';
+import * as decisions from '../repos/decisions.js';
+import * as itemsRepo from '../repos/items.js';
+import * as notifications from '../repos/notifications.js';
+import * as reviewersRepo from '../repos/reviewers.js';
+import * as reviews from '../repos/reviews.js';
+import * as rounds from '../repos/rounds.js';
+import * as versions from '../repos/versions.js';
 import { T, joinList, tr, trn } from '../i18n.js';
 import { Decision, PUBLIC_URL, activeReviewers, closeRound, commentEvent, currentRound, itemApprovedBefore, itemNames, latestDecision, maybeEndGrace, nextNumber, notify, roundItems, sendReviewerComments, undecided } from '../service.js';
 import { fail } from '../errors.js';
@@ -11,12 +19,10 @@ export function registerReviewerRound(app: FastifyInstance) {
   app.post('/api/r/:token/send', async (req) => {
     const { reviewer, review } = reviewerFrom(req);
     const round = requireOpenRound(review, reviewer);
-    const sentBefore = one('SELECT COUNT(*) n FROM reviewer_sends WHERE reviewer_id = ? AND round_id = ?', reviewer.id, round.id)!.n > 0;
-    const titles = all(
-      "SELECT i.title FROM items i WHERE i.id IN (SELECT item_id FROM comments WHERE reviewer_id = ? AND state = 'saved') ORDER BY i.position, i.id", reviewer.id,
-    ).map((i) => i.title as string);
+    const sentBefore = rounds.hasSent(reviewer.id, round.id);
+    const titles = comments.titlesWithSavedComments(reviewer.id);
     const n = sendReviewerComments(reviewer.id);
-    const everyone = activeReviewers(review.id).every((r) => one('SELECT COUNT(*) n FROM reviewer_sends WHERE reviewer_id = ? AND round_id = ?', r.id, round.id)!.n > 0);
+    const everyone = activeReviewers(review.id).every((r) => rounds.hasSent(r.id, round.id));
     const name = reviewer.name;
     notify({
       reviewId: review.id, to: { kind: 'creator', id: review.creator_id }, kind: 'sent',
@@ -32,7 +38,7 @@ export function registerReviewerRound(app: FastifyInstance) {
       },
       link: `${PUBLIC_URL}/reviews/${review.id}`, message: true,
     });
-    run('UPDATE reviews SET updated_at = ? WHERE id = ?', now(), review.id);
+    reviews.touch(review.id);
     maybeEndGrace(review.id);
     return { sent: n, at: now() };
   });
@@ -41,19 +47,16 @@ export function registerReviewerRound(app: FastifyInstance) {
     const { reviewer, review } = reviewerFrom(req);
     if (reviewer.role !== 'approver') fail(403, 'Only the Approver decides');
     const round = requireOpenRound(review, reviewer, 'decide');
-    const item = one('SELECT * FROM items WHERE id = ? AND review_id = ? AND removed_at IS NULL', num((req.params as any).itemId), review.id);
+    const item = itemsRepo.findLiveIn(num((req.params as any).itemId), review.id);
     if (!item) fail(404, 'Item not found');
     if (itemApprovedBefore(item!.id, round.number)) fail(409, 'This item is already approved');
     const { decision } = req.body as { decision: Decision };
     if (!['approve', 'small_fixes', 'changes'].includes(decision)) fail(400, 'Invalid decision');
     if (decision !== 'approve') {
-      const open = one(
-        `SELECT COUNT(*) n FROM comments WHERE item_id = ? AND ((state = 'sent' AND status IN ('open','not_yet','preferred_earlier','done')) OR (reviewer_id = ? AND state = 'saved'))`,
-        item!.id, reviewer.id,
-      )!.n;
+      const open = comments.countPendingForDecision(item!.id, reviewer.id);
       if (!open) fail(409, 'needs_comment', undefined, { needsComment: true });
     }
-    insert('INSERT INTO decisions (item_id, round_number, reviewer_id, decision, created_at) VALUES (?,?,?,?,?)', item!.id, round.number, reviewer.id, decision, now());
+    decisions.record(item!.id, round.number, reviewer.id, decision);
     let sent = 0;
     if (decision !== 'approve' && !round.grace_until) sent = sendReviewerComments(reviewer.id, { itemId: item!.id });
     const decisionLabel = { approve: T('Approve'), small_fixes: T('Approve with small fixes'), changes: T('Request changes') }[decision];
@@ -73,9 +76,9 @@ export function registerReviewerRound(app: FastifyInstance) {
     const approved: string[] = [];
     for (const item of roundItems(review.id, round.number)) {
       if (!undecided(item.id, round.number)) continue;
-      const open = one("SELECT COUNT(*) n FROM comments WHERE item_id = ? AND state IN ('saved','sent') AND status IN ('open','not_yet','preferred_earlier','done','fix_list')", item.id)!.n;
+      const open = comments.countUnresolved(item.id);
       if (open) continue;
-      insert('INSERT INTO decisions (item_id, round_number, reviewer_id, decision, created_at) VALUES (?,?,?,?,?)', item.id, round.number, reviewer.id, 'approve', now());
+      decisions.record(item.id, round.number, reviewer.id, 'approve');
       approved.push(item.title);
     }
     if (approved.length)
@@ -97,7 +100,7 @@ export function registerReviewerRound(app: FastifyInstance) {
     const { vExpectedAt } = (req.body ?? {}) as any;
     if (vExpectedAt) {
       if (Number(vExpectedAt) <= now()) fail(400, '"v2 expected" must be in the future');
-      run('UPDATE reviews SET v_expected_at = ? WHERE id = ?', Number(vExpectedAt), review.id);
+      reviews.setVExpected(review.id, Number(vExpectedAt));
     }
     sendReviewerComments(reviewer.id, {});
     closeRound(review.id, 'approver');
@@ -111,7 +114,7 @@ export function registerReviewerRound(app: FastifyInstance) {
     const { at } = req.body as any;
     if (at !== null && at !== undefined && !(Number.isFinite(Number(at)) && Number(at) > currentRound(review.id)!.due_at))
       fail(400, 'Pick a date after feedback closes');
-    run('UPDATE reviews SET v_expected_at = ? WHERE id = ?', at == null ? null : Number(at), review.id);
+    reviews.setVExpectedOrClear(review.id, at == null ? null : Number(at));
     return { ok: true };
   });
 
@@ -121,14 +124,14 @@ export function registerReviewerRound(app: FastifyInstance) {
    */
   app.post('/api/r/:token/items/:itemId/viewed', async (req) => {
     const { reviewer, review } = reviewerFrom(req);
-    const item = one('SELECT * FROM items WHERE id = ? AND review_id = ? AND removed_at IS NULL', num((req.params as any).itemId), review.id);
+    const item = itemsRepo.findLiveIn(num((req.params as any).itemId), review.id);
     if (!item) fail(404, 'Item not found');
     const asked = Number((req.body as any)?.versionId);
     const v = Number.isInteger(asked) && asked > 0
-      ? one('SELECT id FROM versions WHERE id = ? AND item_id = ? AND round_number IS NOT NULL', asked, item!.id)
-      : one('SELECT id FROM versions WHERE item_id = ? AND round_number IS NOT NULL ORDER BY number DESC, id DESC LIMIT 1', item!.id);
+      ? versions.findSentOfItem(asked, item!.id)
+      : versions.latestSentById(item!.id);
     if (!v) fail(404, 'Item not found');
-    run('INSERT INTO item_views (reviewer_id, item_id, version_id, at) VALUES (?,?,?,?) ON CONFLICT DO NOTHING', reviewer.id, item!.id, v!.id, now());
+    reviewersRepo.recordItemView(reviewer.id, item!.id, v!.id);
     return { ok: true };
   });
 
@@ -137,7 +140,7 @@ export function registerReviewerRound(app: FastifyInstance) {
     const { reviewer, review } = reviewerFrom(req);
     if (reviewer.role !== 'approver') fail(403, 'Only the Approver can reopen an item');
     if (!['active', 'completed'].includes(review.state)) fail(409, 'This review is closed');
-    const item = one('SELECT * FROM items WHERE id = ? AND review_id = ? AND removed_at IS NULL', num((req.params as any).itemId), review.id);
+    const item = itemsRepo.findLiveIn(num((req.params as any).itemId), review.id);
     if (!item) fail(404, 'Item not found');
     const reason = str((req.body as any).reason).trim().slice(0, 5000);
     if (!reason) fail(400, 'Give a reason for reopening');
@@ -146,23 +149,19 @@ export function registerReviewerRound(app: FastifyInstance) {
     if (!last || !['approve', 'small_fixes'].includes(last.decision)) fail(409, 'This item is not approved');
     const t = now();
     tx(() => {
-      insert('INSERT INTO decisions (item_id, round_number, reviewer_id, decision, reason, created_at) VALUES (?,?,?,?,?,?)', item!.id, round.number, reviewer.id, 'reopened', reason, t);
+      decisions.recordReopen(item!.id, round.number, reviewer.id, reason, t);
       // Comments return to their earlier states.
-      for (const c of all("SELECT * FROM comments WHERE item_id = ? AND state = 'sent' AND status IN ('closed_approved','fix_list')", item!.id)) {
-        run('UPDATE comments SET status = COALESCE(prev_status, ?), prev_status = NULL WHERE id = ?', 'open', c.id);
+      for (const c of comments.closedByApproval(item!.id)) {
+        comments.restorePreviousStatus(c.id);
         commentEvent(c.id, reviewer.name, `reopened by ${reviewer.name}`, round.number);
       }
       if (round.state !== 'open') {
         // Between rounds the item joins the next round, with the reason posted as a general comment.
-        const v = one('SELECT * FROM versions WHERE item_id = ? AND round_number IS NOT NULL ORDER BY number DESC LIMIT 1', item!.id)!;
-        const cid = insert(
-          `INSERT INTO comments (item_id, reviewer_id, version_id, page, round_number, number, text, marks_json, box_json, general, state, status, created_at, updated_at, sent_at, visible_since)
-           VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
-          item!.id, reviewer.id, v.id, 1, round.number, nextNumber(item!.id), `Reopened: ${reason}`, '[]', JSON.stringify({ x: 0, y: 0, w: 1, h: 1 }), 1, 'sent', 'open', t, t, t, t,
-        );
+        const v = versions.latestSent(item!.id)!;
+        const cid = comments.insertReopenNote(item!.id, reviewer.id, v.id, round.number, nextNumber(item!.id), `Reopened: ${reason}`, t);
         commentEvent(cid, reviewer.name, `reopened the item`, round.number);
       }
-      if (review.state === 'completed') run("UPDATE reviews SET state = 'active', updated_at = ? WHERE id = ?", t, review.id);
+      if (review.state === 'completed') reviews.reactivate(review.id, t);
     });
     notify({ reviewId: review.id, to: { kind: 'creator', id: review.creator_id }, kind: 'reopened', text: (lang) => tr(lang, '{name} reopened "{title}": "{reason}"', { name: reviewer.name, title: item!.title, reason }), link: `${PUBLIC_URL}/reviews/${review.id}`, message: true });
     return { ok: true };
@@ -172,15 +171,15 @@ export function registerReviewerRound(app: FastifyInstance) {
   app.post('/api/r/:token/not-me', async (req) => {
     const { reviewer, review } = reviewerFrom(req);
     if ((req.body as any).undo) {
-      const n = one('SELECT * FROM not_me WHERE reviewer_id = ? AND undone_at IS NULL ORDER BY id DESC LIMIT 1', reviewer.id);
+      const n = reviewersRepo.lastNotMe(reviewer.id);
       if (n) {
-        run('UPDATE not_me SET undone_at = ? WHERE id = ?', now(), n.id);
-        if (n.notification_id) run('DELETE FROM notifications WHERE id = ?', n.notification_id);
+        reviewersRepo.undoNotMe(n.id);
+        if (n.notification_id) notifications.remove(n.notification_id);
       }
       return { ok: true };
     }
     const nid = notify({ reviewId: review.id, to: { kind: 'creator', id: review.creator_id }, kind: 'not_me', text: (lang) => tr(lang, "Someone opening {name}'s link says they aren't {name}. You may want to send {name} a new link.", { name: reviewer.name }) });
-    insert('INSERT INTO not_me (reviewer_id, notification_id, created_at) VALUES (?,?,?)', reviewer.id, nid, now());
+    reviewersRepo.recordNotMe(reviewer.id, nid);
     return { ok: true };
   });
 
@@ -199,7 +198,7 @@ export function registerReviewerRound(app: FastifyInstance) {
 
   app.post('/api/r/:token/notifications/read', async (req) => {
     const { reviewer } = reviewerFrom(req);
-    run("UPDATE notifications SET read_at = ? WHERE recipient_kind = 'reviewer' AND recipient_id = ? AND read_at IS NULL", now(), reviewer.id);
+    notifications.markReviewerRead(reviewer.id);
     return { ok: true };
   });
 }

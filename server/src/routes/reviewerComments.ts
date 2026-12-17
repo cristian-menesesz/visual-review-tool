@@ -2,7 +2,13 @@ import type { FastifyInstance } from 'fastify';
 import path from 'node:path';
 import { rmSync } from 'node:fs';
 import { cutCrop } from '../crops.js';
-import { FILES_DIR, all, insert, now, one, run, token, tx } from '../db.js';
+import { FILES_DIR, now, tx } from '../db.js';
+import * as clips from '../repos/clips.js';
+import * as comments from '../repos/comments.js';
+import { forReviewer } from '../repos/notifications.js';
+import * as threads from '../repos/threads.js';
+import { lastLinkOpen, recordLinkOpen } from '../repos/reviewers.js';
+import * as versions from '../repos/versions.js';
 import { tr } from '../i18n.js';
 import { commentEvent, creatorOf, currentRound, dateRequestPayload, deleteComment, hasContent, itemTitleOf, nextNumber, notify, openQuestion, roundAccess, unionBox } from '../service.js';
 import { reviewPayload } from '../view.js';
@@ -18,11 +24,11 @@ export function registerReviewerComments(app: FastifyInstance) {
     const { reviewer, review } = reviewerFrom(req);
     if (review.state === 'draft') fail(409, 'not_sent', undefined, { reviewTitle: review.title, creatorName: creatorOf(review.id).name });
     // A new open is recorded on another device type, or after 30 minutes on the same one.
-    const last = one('SELECT at, device FROM link_opens WHERE reviewer_id = ? ORDER BY id DESC LIMIT 1', reviewer.id);
+    const last = lastLinkOpen(reviewer.id);
     const dev = device(req.headers['user-agent']);
-    if (!last || last.device !== dev || now() - last.at > 30 * 60e3) insert('INSERT INTO link_opens (reviewer_id, at, device) VALUES (?,?,?)', reviewer.id, now(), dev);
+    if (!last || last.device !== dev || now() - last.at > 30 * 60e3) recordLinkOpen(reviewer.id, dev);
     const payload = reviewPayload(review.id, { kind: 'reviewer', reviewer });
-    const notifications = all("SELECT * FROM notifications WHERE recipient_kind = 'reviewer' AND recipient_id = ? ORDER BY id DESC LIMIT 50", reviewer.id);
+    const notifications = forReviewer(reviewer.id);
     const access = roundAccess(reviewer, currentRound(review.id));
     return { ...payload, notifications, access, dateRequests: reviewer.role === 'approver' ? dateRequestPayload(review.id) : [] };
   });
@@ -45,16 +51,14 @@ export function registerReviewerComments(app: FastifyInstance) {
       if (!changed) return { id: c.id };
       // "edited" only when the content changed after co-reviewers could see it.
       const visible = c.state === 'saved' && c.visible_since;
-      run('UPDATE comments SET text = ?, marks_json = ?, general = ?, updated_at = ?, edited = ? WHERE id = ?',
-        newText, newMarks, general ? 1 : 0, t, visible ? 1 : c.edited, c.id);
+      comments.updateContent(c.id, newText, newMarks, !!general, visible ? 1 : c.edited);
       return { id: c.id };
     }
     const target = draftTarget(review, round, itemId, page);
-    const newId = insert(
-      'INSERT INTO comments (item_id, reviewer_id, version_id, page, round_number, text, marks_json, general, state, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)',
-      target.item.id, reviewer.id, target.v.id, target.page, round.number, str(text).slice(0, 10000),
-      JSON.stringify(marksClean), general ? 1 : 0, 'draft', t, t,
-    );
+    const newId = comments.insertDraft({
+      itemId: target.item.id, reviewerId: reviewer.id, versionId: target.v.id, page: target.page, roundNumber: round.number,
+      text: str(text).slice(0, 10000), marksJson: JSON.stringify(marksClean), general: !!general,
+    });
     return { id: newId };
   });
 
@@ -67,15 +71,14 @@ export function registerReviewerComments(app: FastifyInstance) {
     if (!hasContent(c)) fail(400, 'Add a mark or some words first');
     const marks = JSON.parse(c.marks_json);
     const box = c.general || !marks.length ? { x: 0, y: 0, w: 1, h: 1 } : unionBox(marks)!;
-    const v = one('SELECT * FROM versions WHERE id = ?', c.version_id)!;
+    const v = versions.find(c.version_id)!;
     let crop: string | null = c.crop_file;
     // Images and PDFs both get a crop (PDF: the padded box rendered from the page, see crops.ts).
     if (!c.general && marks.length && (c.box_json !== JSON.stringify(box) || !crop)) {
       try { crop = await cutCrop(v, c.page, box); } catch (e) { console.error('crop failed', e); }
     }
     const number = c.number ?? nextNumber(c.item_id);
-    run("UPDATE comments SET state = 'saved', number = ?, box_json = ?, general = ?, crop_file = ?, visible_since = COALESCE(visible_since, ?), updated_at = ? WHERE id = ?",
-      number, JSON.stringify(box), c.general || !marks.length ? 1 : 0, crop, now(), now(), c.id);
+    comments.markSaved(c.id, number, JSON.stringify(box), !!(c.general || !marks.length), crop);
     return { id: c.id, number };
   });
 
@@ -84,7 +87,7 @@ export function registerReviewerComments(app: FastifyInstance) {
     if (review.state !== 'active') fail(409, 'This review is closed');
     const c = ownComment(reviewer, (req.params as any).id);
     if (c.state === 'sent') fail(409, "Sent comments can't be deleted");
-    const other = one('SELECT r.name FROM replies p LEFT JOIN reviewers r ON r.id = p.reviewer_id WHERE p.comment_id = ? AND (p.reviewer_id IS NULL OR p.reviewer_id != ?) LIMIT 1', c.id, reviewer.id);
+    const other = comments.otherParticipant(c.id, reviewer.id);
     if (other) other.name ? fail(409, "Can't delete: {name} replied. You can still edit it.", { name: other.name }) : fail(409, "Can't delete: someone replied. You can still edit it.");
     tx(() => deleteComment(c.id, { keepClips: true }));
     return { ok: true };
@@ -97,13 +100,13 @@ export function registerReviewerComments(app: FastifyInstance) {
     const c = req.body as any;
     const target = draftTarget(review, round, c.itemId, c.page);
     const t = now();
-    const id = insert(
-      'INSERT INTO comments (item_id, reviewer_id, version_id, page, round_number, text, marks_json, general, state, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)',
-      target.item.id, reviewer.id, target.v.id, target.page, round.number, str(c.text).slice(0, 10000), JSON.stringify(cleanMarks(c.marks)), c.general ? 1 : 0, 'draft', t, t,
-    );
+    const id = comments.insertDraft({
+      itemId: target.item.id, reviewerId: reviewer.id, versionId: target.v.id, page: target.page, roundNumber: round.number,
+      text: str(c.text).slice(0, 10000), marksJson: JSON.stringify(cleanMarks(c.marks)), general: !!c.general,
+    });
     // Recordings come back with the comment.
     for (const kid of Array.isArray(c.clipIds) ? c.clipIds.slice(0, 50) : [])
-      run('UPDATE clips SET comment_id = ? WHERE id = ? AND reviewer_id = ? AND comment_id IS NULL', id, Number(kid), reviewer.id);
+      clips.attachToComment(Number(kid), reviewer.id, id);
     return { id };
   });
 
@@ -122,7 +125,7 @@ export function registerReviewerComments(app: FastifyInstance) {
     if (!buf) fail(400, 'No recording received');
     const clientId = str(fields.clientId).slice(0, 80) || null;
     if (clientId) {
-      const existing = one('SELECT * FROM clips WHERE reviewer_id = ? AND client_id = ?', reviewer.id, clientId);
+      const existing = clips.findByClientId(reviewer.id, clientId);
       if (existing) return clipOut(existing); // already uploaded: the device can forget it
     }
     const recordedAt = Number(fields.recordedAt) || now();
@@ -132,17 +135,16 @@ export function registerReviewerComments(app: FastifyInstance) {
     const duration = Math.min(MAX_CLIP_MS, Math.max(0, Number(fields.durationMs) || 0));
     let file: string;
     try { file = storeClip(buf!); } catch (e: any) { return fail(400, e.message); }
-    const id = insert('INSERT INTO clips (comment_id, reviewer_id, client_id, file, size, duration_ms, created_at) VALUES (?,?,?,?,?,?,?)',
-      c.id, reviewer.id, clientId, file, buf!.length, duration, recordedAt);
+    const id = clips.insertClip(c.id, reviewer.id, clientId, file, buf!.length, duration, recordedAt);
     runTranscriptions().catch((e) => console.error('[transcribe]', e));
-    return clipOut(one('SELECT * FROM clips WHERE id = ?', id));
+    return clipOut(clips.find(id));
   });
 
   app.patch('/api/r/:token/clips/:id', async (req) => {
     const { reviewer, review } = reviewerFrom(req);
     if (review.state !== 'active') fail(409, 'This review is closed');
     const k = ownClip(reviewer, (req.params as any).id);
-    run("UPDATE clips SET transcript = ?, transcript_state = 'done' WHERE id = ?", str((req.body as any).transcript).slice(0, 20000), k.id);
+    clips.setTranscript(k.id, str((req.body as any).transcript).slice(0, 20000));
     return { ok: true };
   });
 
@@ -151,7 +153,7 @@ export function registerReviewerComments(app: FastifyInstance) {
     if (review.state !== 'active') fail(409, 'This review is closed');
     const k = ownClip(reviewer, (req.params as any).id);
     try { rmSync(path.join(FILES_DIR, k.file), { force: true }); } catch { /* gone */ }
-    run('DELETE FROM clips WHERE id = ?', k.id);
+    clips.remove(k.id);
     return { ok: true };
   });
 
@@ -172,7 +174,7 @@ export function registerReviewerComments(app: FastifyInstance) {
     const q = openQuestion(c.id);
     if (!q) return { ok: true };
     if (!(q.asker_kind === 'reviewer' && q.asker_reviewer_id === reviewer.id)) fail(403, 'Only the person who asked can clear the question');
-    run('UPDATE questions SET cleared_at = ? WHERE id = ?', now(), q.id);
+    threads.clearQuestion(q.id);
     return { ok: true };
   });
 
@@ -188,7 +190,7 @@ export function registerReviewerComments(app: FastifyInstance) {
     const map: Record<string, string> = { fixed: 'fixed', not_yet: 'not_yet', preferred_earlier: 'preferred_earlier' };
     if (!map[result]) fail(400, 'Invalid response');
     if (!['done', 'fixed', 'not_yet', 'preferred_earlier'].includes(c.status)) fail(409, 'This comment is not waiting for a check');
-    run('UPDATE comments SET status = ? WHERE id = ?', map[result], c.id);
+    comments.setStatus(c.id, map[result]);
     commentEvent(c.id, reviewer.name, { fixed: 'confirmed fixed', not_yet: 'not yet', preferred_earlier: 'preferred the earlier version' }[result as string]!, round.number);
     return { ok: true };
   });
@@ -205,13 +207,13 @@ export function registerReviewerComments(app: FastifyInstance) {
     if (undo) {
       if (c.status !== 'skipped') fail(409, 'Not skipped');
       // Undo is possible until the next version is sent: the skip and the undo must be in the same round.
-      const skippedIn = one("SELECT round_number FROM comment_events WHERE comment_id = ? AND event LIKE 'Skipped%' ORDER BY id DESC LIMIT 1", c.id);
+      const skippedIn = comments.lastSkipEvent(c.id);
       if (skippedIn && skippedIn.round_number !== round.number) fail(409, 'A new version was sent since; the skip is final');
-      run('UPDATE comments SET status = COALESCE(prev_status, ?), prev_status = NULL WHERE id = ?', 'open', c.id);
+      comments.unskip(c.id);
       commentEvent(c.id, reviewer.name, 'undid skip', round.number);
     } else {
       if (!['open', 'not_yet', 'preferred_earlier', 'fix_list'].includes(c.status)) fail(409, 'This comment is already closed');
-      run("UPDATE comments SET status = 'skipped', prev_status = ? WHERE id = ?", c.status, c.id);
+      comments.skip(c.id, c.status);
       commentEvent(c.id, reviewer.name, `Skipped by ${reviewer.name}`, round.number);
       notify({ reviewId: review.id, to: { kind: 'reviewer', id: c.reviewer_id }, kind: 'skipped', text: (lang) => tr(lang, '{name} skipped your comment #{n} ({item}). You can reply in its thread.', { name: reviewer.name, n: c.number, item: itemTitleOf(c.id) }) });
     }

@@ -42,3 +42,6 @@ export const restoreDeletedWithAccount = (creatorId: number, deletedAt: number) 
     run('UPDATE reviews SET state = COALESCE(prev_state, ?), deleted_at = NULL WHERE id = ?', 'active', r.id);
 };
 export const touch = (id: number) => run('UPDATE reviews SET updated_at = ? WHERE id = ?', now(), id);
+/** Fecha esperada de la versión siguiente; vacía la borra. */
+export const setVExpectedOrClear = (id: number, at: number | null) => run('UPDATE reviews SET v_expected_at = ? WHERE id = ?', at, id);
+export const reactivate = (id: number, at: number) => run("UPDATE reviews SET state = 'active', updated_at = ? WHERE id = ?", at, id);
