@@ -14,7 +14,7 @@ El backend no tenía pruebas. Las reglas importantes (rondas, decisiones, acceso
 
 ## Decisión
 
-Se eligió la alternativa 3. Un archivo de configuración fija `DATA_DIR` a una carpeta temporal antes de cargar el código, y `index.ts` no abre puertos cuando corre bajo Vitest.
+Se eligió la alternativa 3. Un archivo de configuración fija `DATA_DIR` a una carpeta temporal antes de cargar el código, y la aplicación se construye en `app.ts` sin abrir puertos; `index.ts` solo escucha cuando no corre bajo Vitest.
 
 ## Consecuencias
 

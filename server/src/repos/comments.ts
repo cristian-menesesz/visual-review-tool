@@ -156,3 +156,22 @@ export const needingCrop = () =>
 
 export const setCrop = (file: any, id: any) =>
   run('UPDATE comments SET crop_file = ? WHERE id = ? AND crop_file IS NULL', file, id);
+
+export const insertEventVia = (commentId: any, at: any, actor: any, event: any, roundNumber: any, viaTokenId: any) =>
+  insert('INSERT INTO comment_events (comment_id, at, actor, event, round_number, via_token_id) VALUES (?,?,?,?,?,?)', commentId, at, actor, event, roundNumber, viaTokenId);
+
+export const sentCountByVersion = (itemId: any) =>
+  all("SELECT v.number, COUNT(c.id) n FROM comments c JOIN versions v ON v.id = c.version_id WHERE c.item_id = ? AND c.state = 'sent' GROUP BY v.number", itemId);
+
+export const sentOnPage = (itemId: any, versionId: any, page: any) =>
+  all("SELECT * FROM comments WHERE item_id = ? AND version_id = ? AND page = ? AND state = 'sent' ORDER BY number", itemId, versionId, page);
+
+export const sentOnPageAnyOrder = (itemId: any, versionId: any, page: any) =>
+  all("SELECT * FROM comments WHERE item_id = ? AND version_id = ? AND page = ? AND state = 'sent'", itemId, versionId, page);
+
+export const unresolvedOfReview = (reviewId: any) =>
+  all("SELECT c.id FROM comments c JOIN items i ON i.id = c.item_id WHERE i.review_id = ? AND c.state = 'sent' AND c.status IN ('open','not_yet','preferred_earlier','done')", reviewId);
+
+/** Comentarios enviados con cualquiera de los estados dados; `statuses` es una lista SQL fija escrita por el código, p. ej. ('open','done'). */
+export const countSentByStatuses = (reviewId: number, statuses: string) =>
+  one(`SELECT COUNT(*) n FROM comments c JOIN items i ON i.id = c.item_id WHERE i.review_id = ? AND i.removed_at IS NULL AND c.state = 'sent' AND c.status IN ${statuses}`, reviewId);

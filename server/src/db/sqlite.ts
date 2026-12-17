@@ -230,6 +230,7 @@ export const sqlite: Database = {
   all: <T = Row>(sql: string, ...p: any[]) => db.prepare(sql).all(...p) as T[],
   run: (sql: string, ...p: any[]) => ({ changes: Number(db.prepare(sql).run(...p).changes) }),
   insert: (sql: string, ...p: any[]) => Number(db.prepare(sql).run(...p).lastInsertRowid),
+  tables: () => (db.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all() as { name: string }[]).map((t) => t.name),
   columns: (table: string) => (db.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[]).map((c) => c.name),
   exec: (sql: string) => { db.exec(sql); },
   tx: transaction,

@@ -60,3 +60,6 @@ export const allIds = () =>
 
 export const emailAndNameOf = (id: any) =>
   one('SELECT email, name FROM creators WHERE id = ?', id);
+
+export const findSessionAt = (token: any, at: any) =>
+  one('SELECT * FROM sessions WHERE token = ? AND expires_at > ?', token, at);

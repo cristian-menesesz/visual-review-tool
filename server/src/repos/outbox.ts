@@ -1,5 +1,7 @@
 import { all, insert, one, run } from '../db.js';
 
+/** Repositorio de la cola de mensajes salientes (correo y chat) y sus reintentos. */
+
 export const skipPendingOfReviewer = (reviewerId: any) =>
   run(`UPDATE outbox SET status = 'skipped', error = 'unsubscribed' WHERE recipient_kind = 'reviewer' AND recipient_id = ? AND status IN ('pending','waiting_cap')`, reviewerId);
 
@@ -52,3 +54,7 @@ export const markDirectFailed = (error: any, mainError: any, id: any) =>
 
 export const resetSending = () =>
   run(`UPDATE outbox SET status = 'pending' WHERE status = 'sending'`);
+
+/** Correos entregados desde un momento dado (para el límite mensual). */
+export const emailsDeliveredSince = (since: number): number =>
+  one<{ n: number }>(`SELECT COUNT(*) AS n FROM outbox WHERE used_channel = 'email' AND delivered_at >= ?`, since)!.n;

@@ -25,10 +25,10 @@ Versión: `v1.0-rc2`. Ejecución: 2026-12-17, `npm test`, 33 pruebas aprobadas, 
 | A-02 aceptación (ruta con alternativa) | RF-04 | El aprobador omite un cambio y lo deshace; la creadora marca hecho, sube la versión 2 y abre la ronda 2; la autora confirma | Igual | Sí |
 | F-01 fallo | RF-06 | Comentar en una ronda cerrada responde 409 y no guarda nada | Igual | Sí |
 | S-01 a S-08 seguridad | RF-07 | Ver [seguridad](../seguridad_y_riesgos/riesgos-y-controles.md) | Igual | Sí |
-| R-01 regresión estructural | RNF de mantenibilidad (ADR-004) | La lista de 71 rutas del API coincide con la registrada | Igual; coincide con las rutas del código anterior a la refactorización | Sí |
+| R-01 regresión estructural | RNF de mantenibilidad (ADR-004) | La lista de 71 rutas del API coincide con la registrada | Igual | Sí |
 | DEF-01, DEF-02 regresión | RF-02, RF-01 | Rechazo con 400 y 409 | Fallaban antes de la corrección; aprueban después | [Antes](evidencias/defectos-antes-de-corregir.txt) y después |
 
-Las 33 pruebas son: 3 unitarias (U-01 a U-03), 17 de integración (I-01 a I-17; I-01 sirve además como aceptación A-01), 1 de aceptación con alternativa (A-02), 1 de fallo (F-01), 8 de seguridad (S-01 a S-08) 2 de regresión de defectos y 1 de regresión estructural, R-01, que protege la tabla de rutas durante la refactorización (3+17+1+1+8+2+1 = 33). Algunas pruebas de integración comprueban solo que la respuesta no sea un error de servidor (por ejemplo I-06 y I-13); son comprobaciones débiles y se declaran como tales.
+Las 33 pruebas son: 3 unitarias (U-01 a U-03), 17 de integración (I-01 a I-17; I-01 sirve además como aceptación A-01), 1 de aceptación con alternativa (A-02), 1 de fallo (F-01), 8 de seguridad (S-01 a S-08) 2 de regresión de defectos y 1 de regresión estructural, R-01, que protege la tabla de rutas (3+17+1+1+8+2+1 = 33). Algunas pruebas de integración comprueban solo que la respuesta no sea un error de servidor (por ejemplo I-06 y I-13); son comprobaciones débiles y se declaran como tales.
 
 ## Qué hace que cada criterio se considere satisfecho
 

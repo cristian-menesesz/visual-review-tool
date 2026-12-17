@@ -19,6 +19,8 @@ export default defineConfig({
       exclude: [
         'src/speech.ts', 'src/voice.ts', 'src/ocr.ts', 'src/textjobs.ts', 'src/render.ts',
         'src/delivery.ts', 'src/mcp.ts', 'src/signoff.ts', 'src/locales/**',
+        // Persistence of the excluded modules (outgoing messages and agent tokens).
+        'src/repos/outbox.ts', 'src/repos/agents.ts',
       ],
     },
   },

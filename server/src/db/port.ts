@@ -15,6 +15,8 @@ export interface Database {
   insert(sql: string, ...params: any[]): number;
   /** Nombres de las columnas de una tabla (para consultas que se adaptan al esquema). */
   columns(table: string): string[];
+  /** Nombres de todas las tablas de la base. */
+  tables(): string[];
   /** Ejecuta una o varias sentencias sin parámetros. */
   exec(sql: string): void;
   /** Todo o nada: si `fn` lanza, se revierte. */

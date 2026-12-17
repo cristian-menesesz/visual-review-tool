@@ -128,7 +128,7 @@ RF-06 & HU-05 & Una ronda cerrada responde 409 y no guarda nada. & F-01, I-08 & 
 RF-07 & HU-06 & Enlace desconocido 404; sin sesión 401; sesión ajena 404. & S-01, S-02, S-05, S-06 & Aprobado \\
 \end{tabla}
 
-\textbf{Decisión de alcance y modificación relevante.} Cristian Meneses decidió dejar el servidor MCP fuera de la entrega, porque no interviene en el flujo central y habría añadido complejidad. El 17 de diciembre de 2026 se cambió el arranque del servidor para poder probarlo sin abrir puertos (\code{export \{ app \}}); el efecto es que las pruebas llaman a la aplicación real. La bitácora completa está en \path{requisitos_y_planificacion/alcance-y-backlog.md}.
+\textbf{Decisión de alcance y modificación relevante.} Cristian Meneses decidió dejar el servidor MCP fuera de la entrega, porque no interviene en el flujo central y habría añadido complejidad. La decisión de arquitectura más relevante fue organizar el servidor en capas con la base de datos detrás de un puerto (ADR-004), con el ensamblado de la aplicación separado del arranque para probarla sin abrir puertos; el efecto es que las pruebas llaman a la aplicación real. La bitácora completa está en \path{requisitos_y_planificacion/alcance-y-backlog.md}.
 
 \section{Arquitectura y construcción}
 
@@ -156,7 +156,7 @@ El navegador habla con el API por HTTP y JSON. El API autentica (cookie de sesi�
 
 \textbf{Contratos.} Cada ruta define entradas, validaciones, salidas y errores. Los más relevantes son el borrador y el guardado de comentarios (texto de hasta 10\,000 caracteres, marcas limitadas a 0--1), las decisiones (solo el aprobador) y el cierre de ronda. El detalle está en \path{arquitectura_y_decisiones/contratos.md}.
 
-\textbf{Reducción del acoplamiento y modularidad.} El servidor se organiza en capas con dependencia en un solo sentido: rutas, guardas, casos de uso, repositorios y un puerto \code{Database} cumplido por un adaptador SQLite (ADR-004). Antes, un solo archivo de 1\,357 líneas mezclaba rutas, autenticación, errores y reglas; ahora el arranque tiene 29 líneas y cada área de rutas está en su archivo. Una prueba de regresión (R-01) compara las 71 rutas expuestas con una lista guardada, y la lista coincide con la del código anterior. Las pruebas se ejecutan sobre la aplicación real con \code{inject} y una base SQLite temporal (ADR-003). \textbf{Deuda declarada:} cambiar a PostgreSQL exige operaciones asíncronas y mover a \code{repos/} las consultas que aún están en \code{service.ts}, \code{view.ts} y parte de las rutas; no se presenta como un cambio sin trabajo.
+\textbf{Reducción del acoplamiento y modularidad.} El servidor se organiza en capas con dependencia en un solo sentido: rutas, guardas, casos de uso, repositorios y un puerto \code{Database} cumplido por un adaptador SQLite (ADR-004). Las rutas solo leen la petición y llaman a un caso de uso; las reglas viven en \code{services/} y \code{service.ts}; fuera de \code{repos/} y \code{db/} no hay SQL. El arranque (\code{index.ts}) tiene 29 líneas y la aplicación se construye en \code{app.ts}, de modo que las pruebas llaman a las rutas reales con \code{inject} sobre una base SQLite temporal (ADR-003). Una prueba de regresión (R-01) comprueba las 71 rutas expuestas. \textbf{Límites declarados:} el puerto es síncrono, así que un motor de red como PostgreSQL exige operaciones asíncronas y un esquema propio; no se probó con otro motor.
 
 \textbf{Flujo principal y excepción.} En el flujo principal, la creadora envía la revisión; el revisor dibuja una marca, escribe «Subir el botón y darle más contraste», guarda y envía; el aprobador pide cambios; la creadora ve el comentario con su área. La excepción es un enlace inexistente: el sistema responde 404 sin revelar ninguna revisión. Las capturas 01 a 11 están en \path{integracion_y_entrega/evidencias/capturas/}.
 
@@ -172,12 +172,12 @@ Aceptación & La ruta normal (A-01) es la prueba I-01 y ya está contada arriba;
 Fallo & Una ronda cerrada rechaza comentarios con 409 y no guarda nada (F-01). & 1 \\
 Seguridad & Enlace desconocido, sesión ajena, rol, entradas inválidas y manipuladas (S-01 a S-08). & 8 \\
 Regresión & Los dos defectos corregidos (DEF-01 y DEF-02). & 2 \\
-Regresión estructural & La lista de 71 rutas del API no cambia al refactorizar (R-01). & 1 \\
+Regresión estructural & La lista de 71 rutas del API coincide con la registrada (R-01). & 1 \\
 \end{tabla}
 
 El criterio de A-01 se considera satisfecho cuando el comentario guardado por el revisor aparece en la vista de la creadora con su texto exacto y la ronda termina cerrada. El de A-02, cuando además la versión 2 queda asociada al ítem y la autora confirma la corrección en la ronda 2.
 
-\textbf{Cobertura.} La herramienta es Vitest con V8, el comando es \code{npm run test:cov}, la versión es \code{v1.0-rc2} y la fecha es el 17 de diciembre de 2026. El código medido es el flujo de revisión del servidor: rutas, guardas, casos de uso, repositorios, reglas de rondas, vistas, base de datos, archivos, recortes y traducción de mensajes. Se excluyen la voz, el reconocimiento de texto, la entrega por canales externos, el servidor MCP, el PDF de firma y las tablas de idiomas, porque el flujo del MVP no los usa. El resultado es de 63,7\,\% en sentencias (1\,318 de 2\,070), 70,4\,\% en líneas, 69,4\,\% en funciones y 48,6\,\% en ramas. El mínimo de 60\,\% se cumple en sentencias y líneas, y la ejecución falla si baja de ese umbral. La interfaz web no entra en la medición. Un porcentaje alto no prueba la ausencia de defectos.
+\textbf{Cobertura.} La herramienta es Vitest con V8, el comando es \code{npm run test:cov}, la versión es \code{v1.0-rc2} y la fecha es el 17 de diciembre de 2026. El código medido es el flujo de revisión del servidor: rutas, guardas, casos de uso, repositorios, reglas de rondas, vistas, base de datos, archivos, recortes y traducción de mensajes. Se excluyen la voz, el reconocimiento de texto, la entrega por canales externos, el servidor MCP, el PDF de firma y las tablas de idiomas, porque el flujo del MVP no los usa. El resultado es de 65,5\,\% en sentencias (1\,678 de 2\,563), 73,7\,\% en líneas, 62,4\,\% en funciones y 48,4\,\% en ramas. El mínimo de 60\,\% se cumple en sentencias y líneas, y la ejecución falla si baja de ese umbral. La interfaz web no entra en la medición. Un porcentaje alto no prueba la ausencia de defectos.
 
 \textbf{Defectos y límites.}
 

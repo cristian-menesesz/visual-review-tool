@@ -1,5 +1,5 @@
 import type { FastifyInstance } from 'fastify';
-import { now, token, tx } from '../db.js';
+import { now, tx } from '../db.js';
 import * as comments from '../repos/comments.js';
 import * as decisions from '../repos/decisions.js';
 import * as itemsRepo from '../repos/items.js';

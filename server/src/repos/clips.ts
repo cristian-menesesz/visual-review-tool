@@ -1,4 +1,4 @@
-import { all, insert, one, run } from '../db.js';
+import { all, columns, insert, one, run, tables } from '../db.js';
 
 /** Repositorio de grabaciones de voz de los comentarios. */
 
@@ -51,3 +51,15 @@ export const markAudioDeleted = (at: any, id: any) =>
 
 export const orphansBefore = (before: any) =>
   all('SELECT * FROM clips WHERE comment_id IS NULL AND created_at <= ?', before);
+
+/** Transcripciones de un comentario, esté donde esté el dato: cualquier tabla con `comment_id` y una columna de transcripción. */
+export function transcriptRows(commentId: number): { source: string; row: Row }[] {
+  const out: { source: string; row: Row }[] = [];
+  for (const table of tables()) {
+    if (table === 'comments') continue;
+    const cs = columns(table);
+    if (!cs.includes('comment_id') || !cs.some((x) => /transcript/i.test(x))) continue;
+    for (const row of all(`SELECT * FROM ${table} WHERE comment_id = ? ORDER BY ${cs.includes('position') ? 'position, ' : ''}id`, commentId)) out.push({ source: table, row });
+  }
+  return out;
+}

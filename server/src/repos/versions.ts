@@ -68,3 +68,12 @@ export const markTilesDone = (base: any, id: any) =>
 
 export const markTilesFailed = (id: any) =>
   run("UPDATE versions SET tiles_state = 'failed' WHERE id = ?", id);
+
+export const latestPreferringPending = (itemId: any) =>
+  one('SELECT * FROM versions WHERE item_id = ? ORDER BY (round_number IS NULL), number DESC LIMIT 1', itemId);
+
+export const findByNumber = (itemId: any, number: any) =>
+  one('SELECT * FROM versions WHERE item_id = ? AND number = ?', itemId, number);
+
+export const countPendingOfReview = (reviewId: any) =>
+  one('SELECT COUNT(*) n FROM versions v JOIN items i ON i.id = v.item_id WHERE i.review_id = ? AND i.removed_at IS NULL AND v.round_number IS NULL', reviewId);

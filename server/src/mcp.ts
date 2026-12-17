@@ -8,7 +8,7 @@ import { createHash } from 'node:crypto';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import { z } from 'zod';
-import { all, insert, now, one, run, token, tx, columns } from './db.js';
+import { now, token, tx } from './db.js';
 import { LIMITS, paddedBox, storeUpload, StoredFile, UploadError } from './files.js';
 import { insertVersion, QUOTA_BYTES, quotaError, storageUsed } from './service.js';
 import {
@@ -17,6 +17,7 @@ import {
 } from './service.js';
 import { reviewPayload } from './view.js';
 import { annotate, AnnotMark, Marker, Region, renderPage } from './render.js';
+import * as repo from './repos/index.js';
 
 const HOUR = 3600e3;
 const OPENISH = ['open', 'not_yet', 'preferred_earlier', 'fix_list'];
@@ -43,9 +44,9 @@ class HttpError extends Error {
 function creatorFrom(req: FastifyRequest) {
   const sid = req.cookies.sid;
   if (!sid) throw new HttpError(401, 'Sign in to continue');
-  const s = one('SELECT * FROM sessions WHERE token = ? AND expires_at > ?', sid, now());
+  const s = repo.accounts.findSessionAt(sid, now());
   if (!s) throw new HttpError(401, 'Your session ended. Sign in again');
-  return one('SELECT * FROM creators WHERE id = ?', s.creator_id)!;
+  return repo.accounts.findCreatorById(s.creator_id)!;
 }
 
 const tokenOut = (t: any) => ({
@@ -57,23 +58,22 @@ const tokenOut = (t: any) => ({
 function agentFrom(req: FastifyRequest): Ctx | null {
   const m = /^Bearer\s+(.+)$/i.exec(req.headers.authorization ?? '');
   if (!m) return null;
-  const t = one('SELECT * FROM agent_tokens WHERE token_hash = ?', hash(m[1].trim()));
+  const t = repo.agents.findByHash(hash(m[1].trim()));
   if (!t || t.revoked_at || (t.expires_at && t.expires_at <= now())) return null;
-  const creator = one('SELECT * FROM creators WHERE id = ?', t.creator_id);
+  const creator = repo.accounts.findCreatorById(t.creator_id);
   if (!creator || creator.deleted_at) return null;
-  run('UPDATE agent_tokens SET last_used_at = ? WHERE id = ?', now(), t.id);
+  repo.agents.touch(now(), t.id);
   return { creator, tokenId: t.id, tokenName: t.name };
 }
 
 function logAction(ctx: Ctx, reviewId: number | null, tool: string, summary: string) {
-  insert('INSERT INTO agent_actions (creator_id, token_id, review_id, tool, summary, at) VALUES (?,?,?,?,?,?)',
-    ctx.creator.id, ctx.tokenId, reviewId, tool, summary.slice(0, 500), now());
+  repo.agents.recordAction(ctx.creator.id, ctx.tokenId, reviewId, tool, summary.slice(0, 500), now());
 }
 
 export async function registerMcp(app: FastifyInstance) {
   app.get('/api/agent/tokens', async (req) => {
     const c = creatorFrom(req);
-    return all('SELECT * FROM agent_tokens WHERE creator_id = ? ORDER BY id DESC', c.id).map(tokenOut);
+    return repo.agents.listTokens(c.id).map(tokenOut);
   });
 
   app.post('/api/agent/tokens', async (req, reply) => {
@@ -87,25 +87,22 @@ export async function registerMcp(app: FastifyInstance) {
       if (!Number.isFinite(exp) || exp <= now()) return reply.code(400).send({ error: 'The expiry date must be in the future' });
     }
     const plain = `rvw_${token(32)}`;
-    const id = insert('INSERT INTO agent_tokens (creator_id, name, token_hash, created_at, expires_at) VALUES (?,?,?,?,?)', c.id, n, hash(plain), now(), exp);
-    return { ...tokenOut(one('SELECT * FROM agent_tokens WHERE id = ?', id)), token: plain };
+    const id = repo.agents.insertToken(c.id, n, hash(plain), now(), exp);
+    return { ...tokenOut(repo.agents.findToken(id)), token: plain };
   });
 
   app.post('/api/agent/tokens/:id/revoke', async (req, reply) => {
     const c = creatorFrom(req);
-    const t = one('SELECT * FROM agent_tokens WHERE id = ? AND creator_id = ?', Number((req.params as any).id), c.id);
+    const t = repo.agents.findTokenOf(Number((req.params as any).id), c.id);
     if (!t) return reply.code(404).send({ error: 'Token not found' });
-    if (!t.revoked_at) run('UPDATE agent_tokens SET revoked_at = ? WHERE id = ?', now(), t.id);
+    if (!t.revoked_at) repo.agents.revoke(now(), t.id);
     return { ok: true };
   });
 
   app.get('/api/agent/actions', async (req) => {
     const c = creatorFrom(req);
     const limit = Math.min(500, Math.max(1, Number((req.query as any).limit) || 200));
-    return all(
-      `SELECT a.*, t.name token_name, r.title review_title FROM agent_actions a JOIN agent_tokens t ON t.id = a.token_id
-       LEFT JOIN reviews r ON r.id = a.review_id WHERE a.creator_id = ? ORDER BY a.id DESC LIMIT ?`, c.id, limit,
-    ).map((a) => ({ id: a.id, at: a.at, tool: a.tool, summary: a.summary, tokenId: a.token_id, tokenName: a.token_name, reviewId: a.review_id, reviewTitle: a.review_title }));
+    return repo.agents.recentActions(c.id, limit).map((a) => ({ id: a.id, at: a.at, tool: a.tool, summary: a.summary, tokenId: a.token_id, tokenName: a.token_name, reviewId: a.review_id, reviewTitle: a.review_title }));
   });
 
   /* ---------- The MCP endpoint (Streamable HTTP, stateless) ---------- */
@@ -150,7 +147,7 @@ function ownReview(ctx: Ctx, id: number) {
 }
 
 function ownItem(ctx: Ctx, id: number) {
-  const item = one('SELECT * FROM items WHERE id = ? AND removed_at IS NULL', Number(id));
+  const item = repo.items.findLive(Number(id));
   if (!item) fail(`Item ${id} not found`);
   const review = ownReview(ctx, item!.review_id);
   return { item: item!, review };
@@ -158,7 +155,7 @@ function ownItem(ctx: Ctx, id: number) {
 
 /** A comment the creator can see: sent, on one of their reviews. */
 function ownComment(ctx: Ctx, id: number) {
-  const c = one('SELECT c.*, i.review_id FROM comments c JOIN items i ON i.id = c.item_id WHERE c.id = ?', Number(id));
+  const c = repo.comments.findWithReview(Number(id));
   if (!c || c.state !== 'sent') fail(`Comment ${id} not found`);
   const review = ownReview(ctx, c!.review_id);
   return { c: c!, review };
@@ -166,8 +163,8 @@ function ownComment(ctx: Ctx, id: number) {
 
 function pickVersion(itemId: number, versionNumber?: number) {
   const v = versionNumber == null
-    ? one('SELECT * FROM versions WHERE item_id = ? ORDER BY (round_number IS NULL), number DESC LIMIT 1', itemId)
-    : one('SELECT * FROM versions WHERE item_id = ? AND number = ?', itemId, versionNumber);
+    ? repo.versions.latestPreferringPending(itemId)
+    : repo.versions.findByNumber(itemId, versionNumber);
   if (!v) fail(versionNumber == null ? 'This item has no file' : `Version ${versionNumber} not found for this item`);
   return v!;
 }
@@ -181,29 +178,21 @@ function checkPage(v: any, page?: number) {
 const text = (obj: unknown) => ({ type: 'text' as const, text: typeof obj === 'string' ? obj : JSON.stringify(obj, null, 2) });
 const image = (png: Buffer) => ({ type: 'image' as const, data: png.toString('base64'), mimeType: 'image/png' });
 
-function cols(table: string) {
-  return columns(table);
-}
 
 /** Transcripts, wherever they are stored (comment columns or a per-clip table), when that exists. */
 function transcriptsFor(c: any) {
   const out: any[] = [];
   for (const k of Object.keys(c)) if (/transcript/i.test(k) && c[k] != null) out.push({ field: k, value: c[k] });
-  for (const t of all("SELECT name FROM sqlite_master WHERE type = 'table'") as { name: string }[]) {
-    if (t.name === 'comments') continue;
-    const cs = cols(t.name);
-    if (!cs.includes('comment_id') || !cs.some((x) => /transcript/i.test(x))) continue;
-    for (const row of all(`SELECT * FROM ${t.name} WHERE comment_id = ? ORDER BY ${cs.includes('position') ? 'position, ' : ''}id`, c.id)) {
-      const clip: any = { source: t.name };
-      for (const [k, v] of Object.entries(row)) if (/transcript|status|duration|state/i.test(k) && v != null) clip[k] = v;
-      out.push(clip);
-    }
+  for (const { source, row } of repo.clips.transcriptRows(c.id)) {
+    const clip: any = { source };
+    for (const [k, v] of Object.entries(row)) if (/transcript|status|duration|state/i.test(k) && v != null) clip[k] = v;
+    out.push(clip);
   }
   return out;
 }
 
 function reviewerColor(reviewerId: number) {
-  return colorFor(one('SELECT position FROM reviewers WHERE id = ?', reviewerId)?.position ?? 1);
+  return colorFor(repo.reviewers.positionOf(reviewerId)?.position ?? 1);
 }
 
 const marksOf = (c: any): any[] => { try { return JSON.parse(c.marks_json || '[]'); } catch { return []; } };
@@ -228,7 +217,7 @@ const statusLabel = (c: any) => ({
 /* ======================= Write helpers (mirroring the creator's routes) ======================= */
 
 function commentEventVia(commentId: number, actor: string, event: string, roundNumber: number | null, via: number) {
-  insert('INSERT INTO comment_events (comment_id, at, actor, event, round_number, via_token_id) VALUES (?,?,?,?,?,?)', commentId, now(), actor, event, roundNumber, via);
+  repo.comments.insertEventVia(commentId, now(), actor, event, roundNumber, via);
 }
 
 /** Creator reply, as in index.ts addReply, recording the token. */
@@ -238,33 +227,31 @@ function addCreatorReply(ctx: Ctx, c: any, rawText: string, ask: { targetReviewe
   const body = rawText.trim().slice(0, 10000);
   if (!body) fail('Write a reply');
   if (ask) {
-    const r = one('SELECT id FROM reviewers WHERE id = ? AND review_id = ? AND removed_at IS NULL', ask.targetReviewerId, review.id);
+    const r = repo.reviewers.activeIdOf(ask.targetReviewerId, review.id);
     if (!r) fail('That person is not on this review');
   }
   return tx(() => {
     const t = now();
     const who = creatorOf(review.id).name;
-    const id = insert('INSERT INTO replies (comment_id, author_kind, reviewer_id, text, created_at, via_token_id) VALUES (?,?,?,?,?,?)',
-      c.id, 'creator', null, body, t, ctx.tokenId);
+    const id = repo.threads.insertReplyVia(c.id, 'creator', null, body, t, ctx.tokenId);
     const q = openQuestion(c.id);
     const item = itemTitleOf(c.id);
     // Whoever gets "answered your question" is not also told "replied on your comment".
     let answeredReviewer: number | null = null;
     if (q && q.target_kind === 'creator') {
       // A reply from the person who was asked clears the question.
-      run('UPDATE questions SET cleared_at = ? WHERE id = ?', t, q.id);
+      repo.threads.markCleared(t, q.id);
       const askerTo = q.asker_kind === 'creator' ? { kind: 'creator' as const, id: review.creator_id } : { kind: 'reviewer' as const, id: q.asker_reviewer_id };
       if (askerTo.kind === 'reviewer') answeredReviewer = askerTo.id;
       notify({
         reviewId: review.id, to: askerTo, kind: 'answer', text: `${who} answered your question on comment #${c.number} (${item}).`, message: true,
-        link: askerTo.kind === 'creator' ? `${PUBLIC_URL}/reviews/${review.id}` : reviewerLink(one('SELECT token FROM reviewers WHERE id = ?', askerTo.id)!.token),
+        link: askerTo.kind === 'creator' ? `${PUBLIC_URL}/reviews/${review.id}` : reviewerLink(repo.reviewers.tokenOf(askerTo.id)!.token),
       });
     } else if (q && ask) {
-      run('UPDATE questions SET cleared_at = ? WHERE id = ?', t, q.id);
+      repo.threads.markCleared(t, q.id);
     }
     if (ask) {
-      const qid = insert('INSERT INTO questions (comment_id, asker_kind, asker_reviewer_id, target_kind, target_reviewer_id, created_at) VALUES (?,?,?,?,?,?)',
-        c.id, 'creator', null, 'reviewer', ask.targetReviewerId, t);
+      const qid = repo.threads.insertQuestion(c.id, 'creator', null, 'reviewer', ask.targetReviewerId, t);
       deliverQuestion(qid);
     } else if (answeredReviewer !== c.reviewer_id) {
       notify({ reviewId: review.id, to: { kind: 'reviewer', id: c.reviewer_id }, kind: 'reply', text: `${who} replied on your comment #${c.number} (${item})` });
@@ -330,12 +317,12 @@ function buildServer(ctx: Ctx) {
   tool('list_reviews', 'Lists the creator\'s reviews with state, current round, open comments, questions waiting for the creator, items awaiting a decision, and dates (feedback due, v2 expected, grace end, pending date requests) as exact ISO times.', {
     include_archived: z.boolean().optional().describe('Include archived and completed reviews (default true)'),
   }, async ({ include_archived }) => {
-    const rows = all("SELECT * FROM reviews WHERE creator_id = ? AND state != 'deleted' ORDER BY updated_at DESC", ctx.creator.id)
+    const rows = repo.reviews.listOfCreatorNotDeleted(ctx.creator.id)
       .filter((r) => include_archived !== false || !['archived', 'completed'].includes(r.state));
     const out = rows.map((r) => {
       const round = currentRound(r.id);
-      const openComments = one(`SELECT COUNT(*) n FROM comments c JOIN items i ON i.id = c.item_id WHERE i.review_id = ? AND i.removed_at IS NULL AND c.state = 'sent' AND c.status IN ('open','not_yet','preferred_earlier','fix_list')`, r.id)!.n;
-      const questionsForCreator = one(`SELECT COUNT(*) n FROM questions q JOIN comments c ON c.id = q.comment_id JOIN items i ON i.id = c.item_id WHERE i.review_id = ? AND q.cleared_at IS NULL AND q.target_kind = 'creator' AND c.state = 'sent'`, r.id)!.n;
+      const openComments = repo.comments.countOpenOfReview(r.id)!.n;
+      const questionsForCreator = repo.threads.countAskedToCreator(r.id)!.n;
       const awaiting = round?.state === 'open' ? roundItems(r.id, round.number).filter((i) => !latestDecision(i.id, round.number)).map((i) => ({ id: i.id, title: i.title })) : [];
       let pending: any[] = [];
       try { pending = dateRequestPayload(r.id).filter((d) => d.state === 'pending').map((d) => ({ id: d.id, kind: d.kind, requestedBy: d.requesterName, currentAt: iso(d.currentAt), proposedAt: iso(d.proposedAt), reason: d.reason, expiresAt: iso(d.expiresAt) })); } catch { /* no date requests yet */ }
@@ -389,13 +376,13 @@ function buildServer(ctx: Ctx) {
     item_id: z.number().int(),
   }, async ({ item_id }) => {
     const { item, review } = ownItem(ctx, item_id);
-    const versions = all('SELECT * FROM versions WHERE item_id = ? ORDER BY number', item.id).map((v) => ({
+    const versions = repo.versions.listOf(item.id).map((v) => ({
       number: v.number, kind: v.kind, originalName: v.original_name, mime: v.mime, bytes: v.size,
       width: v.width, height: v.height, units: v.kind === 'pdf' ? 'PDF points (page 1)' : 'pixels', pageCount: v.page_count,
       pages: v.pages_json ? JSON.parse(v.pages_json) : null, sentInRound: v.round_number, waitingToBeSent: v.round_number == null,
-      isFinalFile: !!one('SELECT id FROM final_files WHERE version_id = ?', v.id), createdAt: iso(v.created_at),
+      isFinalFile: !!repo.items.finalFileOfVersion(v.id), createdAt: iso(v.created_at),
     }));
-    const counts = all("SELECT v.number, COUNT(c.id) n FROM comments c JOIN versions v ON v.id = c.version_id WHERE c.item_id = ? AND c.state = 'sent' GROUP BY v.number", item.id);
+    const counts = repo.comments.sentCountByVersion(item.id);
     return { content: [text({ id: item.id, reviewId: review.id, title: item.title, versions, sentCommentsByVersion: counts })] };
   }, RO);
 
@@ -411,9 +398,9 @@ function buildServer(ctx: Ctx) {
     const p = checkPage(v, page);
     const maxSide = Math.min(6000, Math.max(200, max_size ?? 2400));
     let png = await renderPage(v, p, { maxSide, ...(v.kind === 'pdf' ? { scale: Math.min(4, maxSide / Math.max(...pageSize(v, p))) } : {}) });
-    const comments = all("SELECT * FROM comments WHERE item_id = ? AND version_id = ? AND page = ? AND state = 'sent' ORDER BY number", item.id, v.id, p);
+    const comments = repo.comments.sentOnPage(item.id, v.id, p);
     const legend = comments.map((c) => ({
-      number: c.number, commentId: c.id, by: one('SELECT name FROM reviewers WHERE id = ?', c.reviewer_id)?.name,
+      number: c.number, commentId: c.id, by: repo.reviewers.nameOf(c.reviewer_id)?.name,
       general: !!c.general, marks: marksOf(c).map((m) => m.tool), status: c.status, text: c.text.slice(0, 140),
     }));
     if (annotated !== false) {
@@ -476,7 +463,7 @@ function buildServer(ctx: Ctx) {
     const item = (p.items as any[]).find((i) => i.id === c.item_id);
     const co = item?.comments.find((x: any) => x.id === c.id);
     if (!co) fail(`Comment ${comment_id} not found`);
-    const v = one('SELECT * FROM versions WHERE id = ?', c.version_id)!;
+    const v = repo.versions.find(c.version_id)!;
     const marks = marksOf(c);
     const box = boxOf(c) ?? { x: 0, y: 0, w: 1, h: 1 };
     const region: Region = c.general || !marks.length ? { x: 0, y: 0, w: 1, h: 1 } : paddedBox(box);
@@ -493,7 +480,7 @@ function buildServer(ctx: Ctx) {
       marks: marks.map(markSummary), highlightedText: highlights,
       status: c.status, statusLabel: statusLabel(c), doneNote: c.done_note, skippedBy: co.skippedBy,
       flags: {
-        question: co.question ? { askedBy: co.question.askerKind === 'creator' ? 'creator' : one('SELECT name FROM reviewers WHERE id = ?', co.question.askerReviewerId)?.name, waitingFor: co.question.targetKind === 'creator' ? 'creator (you)' : co.question.targetName, since: iso(co.question.at) } : null,
+        question: co.question ? { askedBy: co.question.askerKind === 'creator' ? 'creator' : repo.reviewers.nameOf(co.question.askerReviewerId)?.name, waitingFor: co.question.targetKind === 'creator' ? 'creator (you)' : co.question.targetName, since: iso(co.question.at) } : null,
         edited: co.edited, historyNote: co.historyNote,
         carriedOver: co.events.some((e: any) => e.event === 'carried over'),
       },
@@ -526,7 +513,7 @@ function buildServer(ctx: Ctx) {
     if (region.w <= 0 || region.h <= 0) fail('The area is empty: give w and h above 0, inside the page');
     let png = await renderPage(v, p, { region, maxSide: 6000 });
     if (annotated) {
-      const comments = all("SELECT * FROM comments WHERE item_id = ? AND version_id = ? AND page = ? AND state = 'sent'", item.id, v.id, p);
+      const comments = repo.comments.sentOnPageAnyOrder(item.id, v.id, p);
       const marks: AnnotMark[] = [];
       const markers: Marker[] = [];
       for (const c of comments) {
@@ -551,7 +538,7 @@ function buildServer(ctx: Ctx) {
     const { c, review } = ownComment(ctx, comment_id);
     const ask = ask_to_answer || ask_reviewer_id != null ? { targetReviewerId: ask_reviewer_id ?? c.reviewer_id } : null;
     const id = addCreatorReply(ctx, c, body, ask);
-    const target = ask ? one('SELECT name FROM reviewers WHERE id = ?', ask.targetReviewerId)?.name : null;
+    const target = ask ? repo.reviewers.nameOf(ask.targetReviewerId)?.name : null;
     logAction(ctx, review.id, 'reply_to_comment', `Replied on #${c.number}${target ? ` and asked ${target} to answer` : ''}: "${body.trim().slice(0, 120)}"`);
     return { content: [text({ ok: true, replyId: id, askedToAnswer: target ?? null })] };
   });
@@ -565,9 +552,9 @@ function buildServer(ctx: Ctx) {
     const round = currentRound(review.id)!;
     const n = str(note).trim().slice(0, 10000);
     tx(() => {
-      run("UPDATE comments SET status = 'done', done_note = ? WHERE id = ?", n || null, c.id);
+      repo.comments.markDone(c.id, n || null);
       commentEventVia(c.id, ctx.creator.name, `marked done${c.status === 'fix_list' ? ' (fix list)' : ''}`, round.number, ctx.tokenId);
-      if (n) insert('INSERT INTO replies (comment_id, author_kind, text, created_at, via_token_id) VALUES (?,?,?,?,?)', c.id, 'creator', n, now(), ctx.tokenId);
+      if (n) repo.threads.insertCreatorReplyVia(c.id, 'creator', n, now(), ctx.tokenId);
     });
     maybeComplete(review.id);
     logAction(ctx, review.id, 'mark_addressed', `Marked #${c.number} done${n ? `: "${n.slice(0, 120)}"` : ''}`);
@@ -603,34 +590,34 @@ function buildServer(ctx: Ctx) {
         fail(`Which item does "${f.name}" replace? Ask the creator, then call again with item_id, or with new_item: true if it is a new item. Items: ${items.map((i) => `${i.id} "${i.title}"`).join(', ')}`);
       }
     }
-    const pendingAlready = one('SELECT COUNT(*) n FROM versions v JOIN items i ON i.id = v.item_id WHERE i.review_id = ? AND i.removed_at IS NULL AND v.round_number IS NULL', review.id)!.n;
+    const pendingAlready = repo.versions.countPendingOfReview(review.id)!.n;
     if (!files.length && !pendingAlready) fail('Add at least one file: a new version of an item, or a new item');
     const newCount = files.filter((f) => f.item_id == null).length;
     if (items.length + newCount > LIMITS.itemsPerReview) fail(`A review can have up to ${LIMITS.itemsPerReview} items`);
     const stored = await storeFiles(ctx.creator.id, files);
 
     // What the reviewers will find (the same summary as the creator's send modal).
-    const counts = (statuses: string) => one(`SELECT COUNT(*) n FROM comments c JOIN items i ON i.id = c.item_id WHERE i.review_id = ? AND i.removed_at IS NULL AND c.state = 'sent' AND c.status IN ${statuses}`, review.id)!.n;
+    const counts = (statuses: string) => repo.comments.countSentByStatuses(review.id, statuses)!.n;
     const r = tx(() => {
       // Files must be applied first so roundItems sees new items.
       files.forEach((f, idx) => {
         if (f.item_id != null) {
-          run('DELETE FROM versions WHERE item_id = ? AND round_number IS NULL', f.item_id);
+          repo.versions.removePending(f.item_id);
           insertVersion(f.item_id, stored[idx], null);
         } else {
-          const pos = (one('SELECT MAX(position) n FROM items WHERE review_id = ?', review.id)!.n ?? 0) + 1;
-          const itemId = insert('INSERT INTO items (review_id, title, position, created_at) VALUES (?,?,?,?)', review.id, f.name.replace(/\.[^.]+$/, '') || 'Item', pos, now());
+          const pos = (repo.items.maxPosition(review.id)!.n ?? 0) + 1;
+          const itemId = repo.items.insertItemAt(review.id, f.name.replace(/\.[^.]+$/, '') || 'Item', pos, now());
           insertVersion(itemId, stored[idx], null);
         }
       });
       if (!roundItems(review.id, next).length) fail('Every item is approved. Add an item to start a new round');
       const summary = {
         done: counts("('done')"), open: counts("('open','not_yet','preferred_earlier','fix_list')"),
-        waitingOnAnswer: one(`SELECT COUNT(*) n FROM questions q JOIN comments c ON c.id = q.comment_id JOIN items i ON i.id = c.item_id WHERE i.review_id = ? AND q.cleared_at IS NULL`, review.id)!.n,
+        waitingOnAnswer: repo.threads.countOpenOfReview(review.id)!.n,
       };
       openRound(review.id, due);
-      for (const c of all("SELECT c.id FROM comments c JOIN items i ON i.id = c.item_id WHERE i.review_id = ? AND c.state = 'sent' AND c.status IN ('open','not_yet','preferred_earlier','done')", review.id))
-        insert('INSERT INTO comment_events (comment_id, at, actor, event, round_number) VALUES (?,?,?,?,?)', c.id, now(), 'system', 'carried over', next);
+      for (const c of repo.comments.unresolvedOfReview(review.id))
+        repo.comments.insertEvent(c.id, now(), 'system', 'carried over', next);
       return summary;
     });
     const late = review.v_expected_at ? now() > review.v_expected_at : false;
@@ -676,16 +663,14 @@ function buildServer(ctx: Ctx) {
     const stored = await storeFiles(ctx.creator.id, files);
     const id = tx(() => {
       const t = now();
-      const reviewId = insert('INSERT INTO reviews (creator_id, title, state, draft_due_at, created_at, updated_at) VALUES (?,?,?,?,?,?)',
-        ctx.creator.id, t0.slice(0, 200), 'draft', due, t, t);
+      const reviewId = repo.reviews.insertWithDue(ctx.creator.id, t0.slice(0, 200), 'draft', due, t, t);
       files.forEach((f, idx) => {
-        const itemId = insert('INSERT INTO items (review_id, title, position, created_at) VALUES (?,?,?,?)', reviewId, f.name.replace(/\.[^.]+$/, '') || `Item ${idx + 1}`, idx + 1, t);
+        const itemId = repo.items.insertItemAt(reviewId, f.name.replace(/\.[^.]+$/, '') || `Item ${idx + 1}`, idx + 1, t);
         insertVersion(itemId, stored[idx], null);
       });
       reviewers.forEach((r, idx) => {
-        const rid = insert('INSERT INTO reviewers (review_id, name, contact, role, token, position, created_at) VALUES (?,?,?,?,?,?,?)',
-          reviewId, r.name.trim().slice(0, 120), r.contact.trim().slice(0, 200), idx === approverIdx ? 'approver' : 'reviewer', token(), idx + 1, t);
-        if (r.backup_email?.trim()) run('UPDATE reviewers SET backup_email = ? WHERE id = ?', r.backup_email.trim(), rid);
+        const rid = repo.reviewers.insertReviewerAt(reviewId, r.name.trim().slice(0, 120), r.contact.trim().slice(0, 200), idx === approverIdx ? 'approver' : 'reviewer', token(), idx + 1, t);
+        if (r.backup_email?.trim()) repo.reviewers.updateBackupEmail(r.backup_email.trim(), rid);
       });
       openRound(reviewId, due);
       return reviewId;

@@ -13,9 +13,9 @@ flowchart LR
     SV --> RP[Repositorios<br/>repos/]
     SV --> SR[Reglas de rondas<br/>service.ts]
     RT --> V[Vistas<br/>view.ts]
+    SR --> RP
+    V --> RP
     RP --> P{{Puerto Database<br/>db/port.ts}}
-    SR --> P
-    V --> P
     P --> AD[(Adaptador SQLite<br/>db/sqlite.ts)]
     RT --> F[Archivos y recortes<br/>files.ts, crops.ts]
     F --> FS[(data/files)]
@@ -34,9 +34,9 @@ La dependencia va en un solo sentido: rutas, guardas, casos de uso, repositorios
 | Rutas (`routes/`) | Leer la petición, llamar al caso de uso y devolver la respuesta. Un archivo por área: `auth`, `account`, `reviews`, `reviewers`, `items`, `threads`, `dateRequests`, `reviewerRound`, `reviewerComments` | Guardas y servicios |
 | Guardas y entradas (`http/`) | Autenticar (sesión o enlace), comprobar quién puede ver qué, validar entradas, traducir errores a códigos HTTP | Repositorios de cuentas y revisores |
 | Casos de uso (`services/`) | Reglas de cuenta, revisión, revisores, rondas, hilos y fechas | Repositorios y `service.ts` |
-| Reglas de rondas (`service.ts`) | Rondas, numeración, cierre, notificaciones | Puerto de datos |
-| Vistas (`view.ts`) | Arma lo que cada rol puede ver | Puerto de datos |
-| Repositorios (`repos/`) | Consultas y escrituras por tabla; no tienen reglas | Puerto de datos |
+| Reglas de rondas (`service.ts`) | Rondas, numeración, cierre, notificaciones | Repositorios |
+| Vistas (`view.ts`) | Arma lo que cada rol puede ver | Repositorios |
+| Repositorios (`repos/`) | Consultas y escrituras agrupadas por tabla; no tienen reglas. Fuera de `repos/` y `db/` no hay SQL | Puerto de datos |
 | Puerto (`db/port.ts`) y adaptador (`db/sqlite.ts`) | La interfaz que necesita la aplicación y su cumplimiento con SQLite (claves foráneas, modo WAL, migraciones) | Solo el servidor |
 | Archivos (`files.ts`, `crops.ts`) | Valida y guarda imágenes y PDF; corta el recorte de cada comentario | Disco, `sharp` |
 
@@ -48,8 +48,8 @@ La dependencia va en un solo sentido: rutas, guardas, casos de uso, repositorios
 
 ## Decisiones para reducir el acoplamiento
 
-1. **Probar sin abrir puertos.** `app.ts` construye la aplicación y `index.ts` solo la pone a escuchar. Con la variable `VITEST` no escucha ni lanza trabajos en segundo plano, así las pruebas llaman a `app.inject()` contra el código real y una base SQLite temporal ([ADR-003](adr-003-pruebas-sobre-la-aplicacion-real.md)).
-2. **Capas con dependencia en un solo sentido y base de datos detrás de un puerto** ([ADR-004](adr-004-servidor-modular-por-capas.md)). El ADR declara con honestidad lo que falta para cambiar de motor: operaciones asíncronas y las consultas que aún están fuera de `repos/`.
+1. **Probar sin abrir puertos.** `app.ts` construye la aplicación y `index.ts` solo la pone a escuchar; con la variable `VITEST` no escucha ni lanza trabajos en segundo plano. Las pruebas llaman a `app.inject()` contra el código real y una base SQLite temporal ([ADR-003](adr-003-pruebas-sobre-la-aplicacion-real.md)).
+2. **Capas con dependencia en un solo sentido y base de datos detrás de un puerto** ([ADR-004](adr-004-servidor-modular-por-capas.md)). El ADR declara con honestidad lo que exigiría un cambio de motor: operaciones asíncronas y un esquema propio del nuevo motor.
 
 ## Referencias al código
 

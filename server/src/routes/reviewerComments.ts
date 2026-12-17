@@ -41,7 +41,6 @@ export function registerReviewerComments(app: FastifyInstance) {
     // Nothing a person wrote is silently cut: too long is refused so they can shorten it themselves.
     if (str(text).length > MAX_TEXT) fail(400, 'Keep the comment under {n} characters', { n: MAX_TEXT });
     const marksClean = cleanMarks(marks);
-    const t = now();
     if (id) {
       const c = ownComment(reviewer, id);
       if (c.state === 'sent') fail(409, 'Sent comments can\'t be changed');
@@ -99,7 +98,6 @@ export function registerReviewerComments(app: FastifyInstance) {
     const round = requireOpenRound(review, reviewer);
     const c = req.body as any;
     const target = draftTarget(review, round, c.itemId, c.page);
-    const t = now();
     const id = comments.insertDraft({
       itemId: target.item.id, reviewerId: reviewer.id, versionId: target.v.id, page: target.page, roundNumber: round.number,
       text: str(c.text).slice(0, 10000), marksJson: JSON.stringify(cleanMarks(c.marks)), general: !!c.general,

@@ -76,3 +76,9 @@ export const titleAndCreatorName = (reviewId: any) =>
 
 export const creatorIdOf = (id: any) =>
   one('SELECT creator_id FROM reviews WHERE id = ?', id);
+
+export const listOfCreatorNotDeleted = (creatorId: any) =>
+  all("SELECT * FROM reviews WHERE creator_id = ? AND state != 'deleted' ORDER BY updated_at DESC", creatorId);
+
+export const insertWithDue = (creatorId: any, title: any, state: any, draftDueAt: any, createdAt: any, updatedAt: any) =>
+  insert('INSERT INTO reviews (creator_id, title, state, draft_due_at, created_at, updated_at) VALUES (?,?,?,?,?,?)', creatorId, title, state, draftDueAt, createdAt, updatedAt);

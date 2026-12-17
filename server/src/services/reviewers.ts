@@ -1,4 +1,4 @@
-import { now, token, tx } from '../db.js';
+import { token, tx } from '../db.js';
 import { fail } from '../errors.js';
 import { LIMITS } from '../files.js';
 import { LANGS, str } from '../http/input.js';

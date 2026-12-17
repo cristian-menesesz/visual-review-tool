@@ -6,7 +6,7 @@
  */
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { FILES_DIR, one, run } from './db.js';
+import { FILES_DIR } from './db.js';
 import * as repo from './repos/index.js';
 
 let busy = false;

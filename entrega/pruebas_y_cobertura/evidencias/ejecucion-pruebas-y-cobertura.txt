@@ -2,140 +2,150 @@
  RUN  v5.1.2 D:/courses/upb/proyecto-de-ingenieria-de-software/ejercicios/final/ProyectoFinal/server
       Coverage enabled with v8
 
-(node:35656) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(node:17232) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:32328) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:15272) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:36568) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:25132) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:38892) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:28632) ExperimentalWarning: SQLite is an experimental feature and might change at any time
 (Use `node --trace-warnings ...` to show where the warning was created)
  ✓ test/unit.test.ts > Reglas puras > U-01 unionBox rodea todas las marcas del comentario 4ms
  ✓ test/unit.test.ts > Reglas puras > U-02 hasContent distingue un comentario vacío de uno con contenido 1ms
  ✓ test/unit.test.ts > Reglas puras > U-03 tr y trn rellenan variables, eligen el plural y usan inglés si falta la traducción 1ms
-(node:4988) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(node:25688) ExperimentalWarning: SQLite is an experimental feature and might change at any time
 (Use `node --trace-warnings ...` to show where the warning was created)
-(node:36604) ExperimentalWarning: SQLite is an experimental feature and might change at any time
-(Use `node --trace-warnings ...` to show where the warning was created)
-(node:3876) ExperimentalWarning: SQLite is an experimental feature and might change at any time
-(Use `node --trace-warnings ...` to show where the warning was created)
-(node:1812) ExperimentalWarning: SQLite is an experimental feature and might change at any time
-(Use `node --trace-warnings ...` to show where the warning was created)
-(node:27872) ExperimentalWarning: SQLite is an experimental feature and might change at any time
-(Use `node --trace-warnings ...` to show where the warning was created)
-(node:35016) ExperimentalWarning: SQLite is an experimental feature and might change at any time
-(Use `node --trace-warnings ...` to show where the warning was created)
-(node:27492) ExperimentalWarning: SQLite is an experimental feature and might change at any time
-(Use `node --trace-warnings ...` to show where the warning was created)
- ✓ test/rutas.test.ts > Superficie HTTP > R-01 · la tabla de rutas coincide con la registrada 1714ms
-stdout | test/ciclo-de-vida.test.ts
-[dev] sign-in link for creador@example.test: http://localhost:5173/api/auth/verify?token=t7hSj1Rju7uZDVIfTXkPGZUMvUKKaOur
+ ✓ test/rutas.test.ts > Superficie HTTP > R-01 · la tabla de rutas coincide con la registrada 1723ms
+stdout | test/flujo.test.ts
+[dev] sign-in link for creador@example.test: http://localhost:5173/api/auth/verify?token=dzk0gALeye-dS3tWh4fvekVuMYlGGNXQ
 
 stdout | test/fallos-seguridad.test.ts
-[dev] sign-in link for creador@example.test: http://localhost:5173/api/auth/verify?token=wwM-qC_HaoslOK7Afz4tybQxWB3D691O
-
-stdout | test/ronda-2.test.ts
-[dev] sign-in link for creador@example.test: http://localhost:5173/api/auth/verify?token=C8KeKqhKfh0pl1SeP0O0CG7fO6O9JRPC
+[dev] sign-in link for creador@example.test: http://localhost:5173/api/auth/verify?token=mdyJ-20wg4P_u-SfEs0Ko33yNjoQmXEF
 
 stdout | test/defectos.test.ts
-[dev] sign-in link for creador@example.test: http://localhost:5173/api/auth/verify?token=KGFOWMOel2Cf2UyPmGA6VPpd5QGOmtAm
+[dev] sign-in link for creador@example.test: http://localhost:5173/api/auth/verify?token=0UFchOw4W71We6krTcntrbpYOy8JLRRj
 
 stdout | test/seguridad-limites.test.ts
-[dev] sign-in link for creador@example.test: http://localhost:5173/api/auth/verify?token=to3H6u79TzsNaYMnuH62Rsb4Y0xl-A3x
+[dev] sign-in link for creador@example.test: http://localhost:5173/api/auth/verify?token=bn7acuoLCcBM2MsOEJYZs0cK0Vnegnvu
 
-stdout | test/flujo.test.ts
-[dev] sign-in link for creador@example.test: http://localhost:5173/api/auth/verify?token=A-3zqJVpo7IS216XJwhRKoq6gn2h_atP
+stdout | test/ciclo-de-vida.test.ts
+[dev] sign-in link for creador@example.test: http://localhost:5173/api/auth/verify?token=LdALOWqe0G_R8TZ_Yy_1FOvlihW981dB
 
- ✓ test/defectos.test.ts > Defectos encontrados (pruebas de regresión) > DEF-01 un comentario demasiado largo se rechaza con 400 en lugar de recortarse en silencio 96ms
- ✓ test/fallos-seguridad.test.ts > Condición excepcional: ronda cerrada > F-01 una ronda cerrada rechaza comentarios nuevos con 409 y no guarda nada 121ms
+stdout | test/ronda-2.test.ts
+[dev] sign-in link for creador@example.test: http://localhost:5173/api/auth/verify?token=S8OpuNGJ_EXNXax0SxnUclVAZ-sgy4R6
+
+ ✓ test/defectos.test.ts > Defectos encontrados (pruebas de regresión) > DEF-01 un comentario demasiado largo se rechaza con 400 en lugar de recortarse en silencio 119ms
+ ✓ test/seguridad-limites.test.ts > Aislamiento entre revisiones (autorización sobre recursos) > S-05 un revisor no puede comentar ni decidir sobre ítems de otra revisión 225ms
+ ✓ test/flujo.test.ts > Flujo principal: enviar revisión, comentar y decidir > A-01 · I-01 la creadora envía; la persona revisora marca y comenta; la aprobadora decide y cierra la ronda 230ms
+ ✓ test/fallos-seguridad.test.ts > Condición excepcional: ronda cerrada > F-01 una ronda cerrada rechaza comentarios nuevos con 409 y no guarda nada 117ms
  ✓ test/fallos-seguridad.test.ts > Seguridad: acceso y validación > S-01 un enlace de revisor desconocido responde 404 sin datos de ninguna revisión 3ms
- ✓ test/flujo.test.ts > Flujo principal: enviar revisión, comentar y decidir > A-01 · I-01 la creadora envía; la persona revisora marca y comenta; la aprobadora decide y cierra la ronda 224ms
 stdout | test/flujo.test.ts > Flujo principal: enviar revisión, comentar y decidir > I-02 la lista de revisiones de la creadora incluye la revisión enviada y no la de otra persona
-[dev] sign-in link for otra@example.test: http://localhost:5173/api/auth/verify?token=3Agv5Ocy1Wg8RnDLOSRLKZ4KpaiSHaez
+[dev] sign-in link for otra@example.test: http://localhost:5173/api/auth/verify?token=dKzQQIlefbAovWx3wOr3_FbpwiKySLfq
 
 stdout | test/fallos-seguridad.test.ts > Seguridad: acceso y validación > S-02 sin sesión responde 401 y con la sesión de otra creadora responde 404
-[dev] sign-in link for intrusa@example.test: http://localhost:5173/api/auth/verify?token=O2Lia3tMo_SUg6BDebg8H_BV9zU_tw6Q
+[dev] sign-in link for intrusa@example.test: http://localhost:5173/api/auth/verify?token=b2edme75F8W-zpQyzeO3YCE31AlCM-Xo
 
- ✓ test/ciclo-de-vida.test.ts > Hilos de conversación > I-03 la creadora responde, pide una respuesta y la persona revisora la contesta 200ms
- ✓ test/ronda-2.test.ts > Segunda ronda: del comentario a la versión corregida > A-02 ronda 1 con cambios → comentario hecho → versión 2 → ronda 2 donde la autora confirma la corrección 313ms
- ✓ test/seguridad-limites.test.ts > Aislamiento entre revisiones (autorización sobre recursos) > S-05 un revisor no puede comentar ni decidir sobre ítems de otra revisión 227ms
- ✓ test/defectos.test.ts > Defectos encontrados (pruebas de regresión) > DEF-02 no se puede añadir el mismo contacto dos veces a una revisión (sin distinguir mayúsculas) 152ms
+ ✓ test/ciclo-de-vida.test.ts > Hilos de conversación > I-03 la creadora responde, pide una respuesta y la persona revisora la contesta 182ms
+ ✓ test/ronda-2.test.ts > Segunda ronda: del comentario a la versión corregida > A-02 ronda 1 con cambios → comentario hecho → versión 2 → ronda 2 donde la autora confirma la corrección 300ms
+ ✓ test/defectos.test.ts > Defectos encontrados (pruebas de regresión) > DEF-02 no se puede añadir el mismo contacto dos veces a una revisión (sin distinguir mayúsculas) 121ms
+ ✓ test/fallos-seguridad.test.ts > Seguridad: acceso y validación > S-02 sin sesión responde 401 y con la sesión de otra creadora responde 404 130ms
+ ✓ test/fallos-seguridad.test.ts > Seguridad: acceso y validación > S-03 una persona revisora que no es aprobadora no puede decidir ni cerrar (403) 55ms
 stdout | test/ronda-2.test.ts > Segunda ronda: del comentario a la versión corregida > I-16 la creadora cambia el nombre de un ítem, lo borra en borrador y la sesión se cierra con logout
-[dev] sign-in link for salida@example.test: http://localhost:5173/api/auth/verify?token=bVaax6q4ozHNpwyGDSU2t30KpCW1Vxul
+[dev] sign-in link for salida@example.test: http://localhost:5173/api/auth/verify?token=3FP0YOy_LHmYboHa6xAz9ZcYuEpMaAtI
 
- ✓ test/fallos-seguridad.test.ts > Seguridad: acceso y validación > S-02 sin sesión responde 401 y con la sesión de otra creadora responde 404 146ms
- ✓ test/fallos-seguridad.test.ts > Seguridad: acceso y validación > S-03 una persona revisora que no es aprobadora no puede decidir ni cerrar (403) 54ms
  ✓ test/flujo.test.ts > Flujo principal: enviar revisión, comentar y decidir > I-02 la lista de revisiones de la creadora incluye la revisión enviada y no la de otra persona 16ms
- ✓ test/ciclo-de-vida.test.ts > Hilos de conversación > I-04 la creadora marca el comentario como hecho y puede deshacerlo en la misma ronda 116ms
- ✓ test/ronda-2.test.ts > Segunda ronda: del comentario a la versión corregida > I-16 la creadora cambia el nombre de un ítem, lo borra en borrador y la sesión se cierra con logout 56ms
- ✓ test/seguridad-limites.test.ts > Aislamiento entre revisiones (autorización sobre recursos) > S-06 un revisor no puede responder en un comentario de otra revisión ni descartar el de otra persona 143ms
- ✓ test/seguridad-limites.test.ts > Entradas manipuladas > S-07 coordenadas fuera de rango, NaN o herramientas desconocidas se limpian y nunca producen un error 500 102ms
+ ✓ test/ciclo-de-vida.test.ts > Hilos de conversación > I-04 la creadora marca el comentario como hecho y puede deshacerlo en la misma ronda 115ms
+ ✓ test/seguridad-limites.test.ts > Aislamiento entre revisiones (autorización sobre recursos) > S-06 un revisor no puede responder en un comentario de otra revisión ni descartar el de otra persona 134ms
+ ✓ test/seguridad-limites.test.ts > Entradas manipuladas > S-07 coordenadas fuera de rango, NaN o herramientas desconocidas se limpian y nunca producen un error 500 86ms
+ ✓ test/ronda-2.test.ts > Segunda ronda: del comentario a la versión corregida > I-16 la creadora cambia el nombre de un ítem, lo borra en borrador y la sesión se cierra con logout 67ms
 stdout | test/ronda-2.test.ts > Segunda ronda: del comentario a la versión corregida > I-17 el registro de firma (PDF) solo se entrega a la creadora dueña de la revisión
-[dev] sign-in link for otra2@example.test: http://localhost:5173/api/auth/verify?token=de-EXiVvlCRhJ8cggRHR6ya1tSog6qTU
+[dev] sign-in link for otra2@example.test: http://localhost:5173/api/auth/verify?token=9RgIXhyJd5biqN_drhLuY9BSkiG0s7Ya
 
- ✓ test/fallos-seguridad.test.ts > Seguridad: acceso y validación > S-04 se rechazan un correo inválido, un comentario vacío y una revisión sin revisores 62ms
- ✓ test/ciclo-de-vida.test.ts > Rondas, decisiones y borradores > I-05 «aprobar todo» aprueba solo lo que no tiene comentarios y la ronda se puede cerrar y reabrir como ronda 2 110ms
- ✓ test/ciclo-de-vida.test.ts > Rondas, decisiones y borradores > I-06 la persona revisora descarta un borrador y lo recupera con «deshacer» 79ms
- ✓ test/ronda-2.test.ts > Segunda ronda: del comentario a la versión corregida > I-17 el registro de firma (PDF) solo se entrega a la creadora dueña de la revisión 110ms
- ✓ test/seguridad-limites.test.ts > Entradas manipuladas > S-08 un cuerpo con tipos incorrectos responde 400 y no 500 49ms
- ✓ test/seguridad-limites.test.ts > Fechas y tiempo extra > I-14 la fecha límite debe estar al menos una hora adelante y no se mueve una vez abierta la ronda 58ms
- ✓ test/ciclo-de-vida.test.ts > Rondas, decisiones y borradores > I-07 pedir cambios sin ningún comentario abierto se rechaza (needs_comment) 70ms
- ✓ test/ciclo-de-vida.test.ts > Ciclo de vida de la revisión y de los enlaces > I-08 archivar vuelve los enlaces de solo lectura; borrar exige escribir el título y se puede restaurar 78ms
- ✓ test/seguridad-limites.test.ts > Fechas y tiempo extra > I-15 la aprobadora pide mover la fecha y la creadora responde 40ms
- ✓ test/ciclo-de-vida.test.ts > Ciclo de vida de la revisión y de los enlaces > I-09 un enlace nuevo deja el anterior inservible (410) y quitar a una persona le cierra el acceso 69ms
- ✓ test/ciclo-de-vida.test.ts > Ciclo de vida de la revisión y de los enlaces > I-10 cambiar la persona aprobadora traspasa el rol y quitar a la aprobadora exige elegir reemplazo 59ms
- ✓ test/ciclo-de-vida.test.ts > Archivos y cuenta > I-11 se rechazan archivos que no son imagen ni PDF y se acepta una versión nueva de un ítem 56ms
+ ✓ test/fallos-seguridad.test.ts > Seguridad: acceso y validación > S-04 se rechazan un correo inválido, un comentario vacío y una revisión sin revisores 74ms
+ ✓ test/seguridad-limites.test.ts > Entradas manipuladas > S-08 un cuerpo con tipos incorrectos responde 400 y no 500 44ms
+ ✓ test/seguridad-limites.test.ts > Fechas y tiempo extra > I-14 la fecha límite debe estar al menos una hora adelante y no se mueve una vez abierta la ronda 44ms
+ ✓ test/ronda-2.test.ts > Segunda ronda: del comentario a la versión corregida > I-17 el registro de firma (PDF) solo se entrega a la creadora dueña de la revisión 77ms
+ ✓ test/ciclo-de-vida.test.ts > Rondas, decisiones y borradores > I-05 «aprobar todo» aprueba solo lo que no tiene comentarios y la ronda se puede cerrar y reabrir como ronda 2 123ms
+ ✓ test/ciclo-de-vida.test.ts > Rondas, decisiones y borradores > I-06 la persona revisora descarta un borrador y lo recupera con «deshacer» 72ms
+ ✓ test/seguridad-limites.test.ts > Fechas y tiempo extra > I-15 la aprobadora pide mover la fecha y la creadora responde 52ms
+ ✓ test/ciclo-de-vida.test.ts > Rondas, decisiones y borradores > I-07 pedir cambios sin ningún comentario abierto se rechaza (needs_comment) 69ms
+ ✓ test/ciclo-de-vida.test.ts > Ciclo de vida de la revisión y de los enlaces > I-08 archivar vuelve los enlaces de solo lectura; borrar exige escribir el título y se puede restaurar 70ms
+ ✓ test/ciclo-de-vida.test.ts > Ciclo de vida de la revisión y de los enlaces > I-09 un enlace nuevo deja el anterior inservible (410) y quitar a una persona le cierra el acceso 57ms
+ ✓ test/ciclo-de-vida.test.ts > Ciclo de vida de la revisión y de los enlaces > I-10 cambiar la persona aprobadora traspasa el rol y quitar a la aprobadora exige elegir reemplazo 54ms
+ ✓ test/ciclo-de-vida.test.ts > Archivos y cuenta > I-11 se rechazan archivos que no son imagen ni PDF y se acepta una versión nueva de un ítem 52ms
  ✓ test/ciclo-de-vida.test.ts > Archivos y cuenta > I-12 la creadora consulta y cambia su perfil, canales y uso de almacenamiento 3ms
- ✓ test/ciclo-de-vida.test.ts > Archivos y cuenta > I-13 la persona revisora marca un ítem como visto y lee sus notificaciones 57ms
+ ✓ test/ciclo-de-vida.test.ts > Archivos y cuenta > I-13 la persona revisora marca un ítem como visto y lee sus notificaciones 48ms
 
  Test Files  8 passed (8)
       Tests  33 passed (33)
-   Start at  23:10:08
-   Duration  3.27s (tests 90%, import 7%, worker 2%, transform 1%, setup 1%)
+   Start at  23:28:41
+   Duration  3.24s (tests 90%, import 7%, worker 2%, transform 1%, setup 1%)
 
  % Coverage report from v8
 -------------------|---------|----------|---------|---------|-------------------
 File               | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s 
 -------------------|---------|----------|---------|---------|-------------------
-All files          |   63.67 |     48.6 |   69.44 |    70.4 |                   
- src               |    57.3 |    49.74 |   62.04 |   61.91 |                   
+All files          |   65.47 |    48.39 |   62.36 |   73.65 |                   
+ src               |   58.33 |    49.91 |   64.55 |   63.62 |                   
   app.ts           |      95 |    72.72 |      75 |   93.33 | 25                
   config.ts        |     100 |       50 |     100 |     100 | 9                 
-  crops.ts         |   40.74 |    33.33 |   57.14 |   45.45 | 14-17,36,38-45    
+  crops.ts         |   40.74 |    33.33 |   57.14 |   47.61 | 15-18,36-43       
   files.ts         |    61.6 |    57.14 |      75 |   71.42 | ...02,112,130-147 
   i18n.ts          |   60.37 |    61.81 |    87.5 |    61.9 | 51,61,72-88       
   index.ts         |   18.18 |       25 |       0 |   28.57 | 14-24             
-  service.ts       |   50.46 |    43.14 |   52.52 |   53.93 | ...52-680,701-703 
-  view.ts          |   80.43 |    54.48 |   86.95 |   84.81 | ...20,135-136,181 
- src/db            |   86.84 |       50 |   63.63 |   91.42 |                   
-  sqlite.ts        |   86.84 |       50 |   63.63 |   91.42 | 223-224,233-239   
+  service.ts       |   52.17 |    43.15 |   56.52 |   56.75 | ...04-607,623-625 
+  view.ts          |   80.21 |    54.48 |   86.36 |   85.33 | ...04,121-122,158 
+ src/db            |   84.61 |       50 |   53.84 |   90.14 |                   
+  sqlite.ts        |   84.61 |       50 |   53.84 |   90.14 | 223-224,233-240   
  src/http          |    77.6 |    60.41 |      95 |   85.41 |                   
   errors.ts        |   71.42 |       45 |     100 |   69.23 | 45-48             
-  guards.ts        |    75.9 |    68.42 |   91.66 |   86.66 | ...04-107,114-115 
+  guards.ts        |    75.9 |    68.42 |   91.66 |   86.66 | ...06-109,116-117 
   input.ts         |     100 |    77.77 |     100 |     100 | 8                 
   uploads.ts       |   76.47 |       30 |     100 |   86.66 | 20-21             
- src/repos         |   84.31 |      100 |   71.42 |   91.66 |                   
-  accounts.ts      |   85.71 |      100 |   71.42 |     100 |                   
-  notifications.ts |      75 |      100 |      50 |     100 |                   
-  reviewers.ts     |   85.29 |      100 |   68.75 |     100 |                   
-  reviews.ts       |   81.48 |      100 |      75 |   77.77 | 36-37,41-42       
-  rounds.ts        |   85.71 |      100 |      75 |      80 | 10                
- src/routes        |   65.86 |    46.66 |   72.82 |   74.02 |                   
+ src/repos         |   73.52 |    44.44 |   53.59 |   89.69 |                   
+  accounts.ts      |   82.97 |      100 |   66.66 |   95.83 | 58                
+  clips.ts         |   43.18 |        0 |   15.78 |   66.66 | 36,57-64          
+  comments.ts      |   77.77 |    83.33 |   55.93 |     100 | 35                
+  dateRequests.ts  |   55.55 |      100 |   11.11 |     100 |                   
+  decisions.ts     |   93.75 |      100 |    87.5 |     100 |                   
+  graces.ts        |   66.66 |      100 |   33.33 |     100 |                   
+  items.ts         |   86.84 |      100 |   73.68 |     100 |                   
+  notifications.ts |   77.77 |      100 |   57.14 |     100 |                   
+  purge.ts         |       0 |        0 |       0 |       0 | 7-36              
+  reviewers.ts     |   78.57 |      100 |   56.09 |     100 |                   
+  reviews.ts       |   77.77 |      100 |   61.53 |   84.37 | 36-37,41-42,58    
+  rounds.ts        |      75 |      100 |      52 |    92.3 | 10,46             
+  threads.ts       |   80.48 |      100 |    61.9 |   95.23 | 35                
+  versions.ts      |   77.35 |      100 |   57.14 |   96.42 | 15                
+ src/routes        |   66.72 |    47.73 |   74.71 |   74.67 |                   
   account.ts       |   51.28 |       50 |      50 |   63.33 | 25-29,40-41,45-48 
   auth.ts          |   95.45 |    66.66 |     100 |     100 | 19-31             
   dateRequests.ts  |   28.57 |      100 |   33.33 |   28.57 | 8-9,13-15         
-  items.ts         |   61.17 |    40.38 |      50 |   70.42 | ...6,87-89,93-105 
-  ...erComments.ts |   55.49 |    41.42 |   68.75 |   65.77 | ...50-155,169-176 
-  reviewerRound.ts |   63.35 |    43.95 |   76.19 |   68.18 | ...75-180,194-197 
-  reviews.ts       |   92.59 |    76.92 |    87.5 |   94.11 | 98-100            
-  threads.ts       |   85.36 |    70.37 |     100 |     100 | 13-31,37,40-44    
- src/services      |   58.17 |    45.04 |   75.86 |    67.4 |                   
+  items.ts         |   73.07 |       50 |    62.5 |   79.16 | 37-38,42-44       
+  ...erComments.ts |   55.02 |     40.9 |   68.75 |    65.3 | ...50-155,169-176 
+  reviewerRound.ts |   63.12 |    43.95 |      75 |   67.93 | ...74-179,193-196 
+  reviews.ts       |   92.59 |    76.92 |    87.5 |   94.11 | 95-97             
+  threads.ts       |   85.36 |    70.37 |     100 |     100 | 14-32,38,41-45    
+ src/services      |   57.96 |    44.13 |   73.13 |   67.29 |                   
   accounts.ts      |   64.28 |       60 |      60 |   66.66 | 33-34,45-51       
-  dateRequests.ts  |   17.56 |    14.47 |   16.66 |   21.05 | 24-33,38-39,44-96 
+  dateRequests.ts  |   17.56 |    14.47 |   16.66 |   21.05 | 27-36,41-42,47-99 
+  items.ts         |   56.66 |     37.5 |   55.55 |   66.66 | 44,64-66,70,84-94 
   marks.ts         |   86.66 |    60.71 |   88.88 |   94.44 | 23                
   reviewers.ts     |   62.62 |    48.59 |    87.5 |   76.05 | ...,95-97,101-104 
   reviews.ts       |   72.09 |    56.66 |     100 |   83.33 | 27-31             
   rounds.ts        |    62.5 |    48.78 |   71.42 |   80.64 | 53-59             
-  threads.ts       |   72.54 |    59.01 |   66.66 |   84.61 | 14-15,23,50,60-61 
+  threads.ts       |   72.54 |    59.01 |   66.66 |   84.61 | 16-17,25,52,61-62 
 -------------------|---------|----------|---------|---------|-------------------
 
 =============================== Coverage summary ===============================
-Statements   : 63.67% ( 1318/2070 )
-Branches     : 48.6% ( 678/1395 )
-Functions    : 69.44% ( 275/396 )
-Lines        : 70.4% ( 1144/1625 )
+Statements   : 65.47% ( 1678/2563 )
+Branches     : 48.39% ( 680/1405 )
+Functions    : 62.36% ( 406/651 )
+Lines        : 73.65% ( 1384/1879 )
 ================================================================================

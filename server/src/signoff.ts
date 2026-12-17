@@ -1,5 +1,4 @@
 import PDFDocument from 'pdfkit';
-import { all, one } from './db.js';
 import { creatorOf, getReview, labelDecision } from './service.js';
 import { creatorLang, creatorTz, T, tr } from './i18n.js';
 import * as repo from './repos/index.js';

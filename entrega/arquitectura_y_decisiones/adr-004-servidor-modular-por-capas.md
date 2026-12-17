@@ -4,13 +4,13 @@
 
 ## Problema
 
-El servidor concentraba casi todo en `index.ts` (1 357 líneas): rutas de la creadora y del revisor, autenticación, comprobaciones de acceso, manejo de errores y varias reglas de negocio. Una ruta podía escribir en la base sin pasar por las reglas, y no había un lugar único donde cambiar el motor de base de datos. El mismo archivo mezclaba seis responsabilidades, por lo que cualquier cambio tocaba código que no tenía relación con él.
+Las reglas del producto (rondas, decisiones, acceso por enlace personal) dependen de varias tablas y de varias rutas a la vez. El servidor debe poder probarse sin abrir puertos, cada responsabilidad debe tener un solo lugar donde cambiar, y el motor de base de datos no debe quedar repartido por el código.
 
 ## Alternativas
 
-1. **Dejarlo como estaba.** Sin costo, pero la mezcla de responsabilidades hace caro cada cambio y deja la cobertura sin significado por módulo.
-2. **Reescribir con diseño guiado por el dominio** (entidades, agregados y casos de uso para todo). Es el diseño más limpio, pero no cabe en el plazo y arriesga el comportamiento que ya funciona.
-3. **Refactorizar sin cambiar el comportamiento**, por capas con una dependencia en un solo sentido, y poner la base de datos detrás de una interfaz (un puerto).
+1. **Un archivo con rutas, reglas y consultas.** Es lo más corto de escribir, pero mezcla responsabilidades: cualquier cambio toca código sin relación con él y nada impide que una ruta escriba en la base saltándose las reglas.
+2. **Diseño guiado por el dominio completo** (entidades, agregados y casos de uso para todo). Es el diseño más limpio, pero su costo no cabe en el plazo de la entrega y exige modelar clases que el producto aún no necesita.
+3. **Capas con dependencia en un solo sentido y repositorios sobre un puerto de base de datos.** Separa responsabilidades sin modelar el dominio completo, y deja el motor en un único adaptador.
 
 ## Decisión
 
@@ -22,28 +22,32 @@ Se eligió la alternativa 3. Las dependencias van siempre hacia adentro:
 |---|---|---|---|
 | Rutas | `server/src/routes/` | Leer la petición, llamar a un caso de uso, devolver la respuesta | Escribir SQL ni decidir reglas |
 | HTTP | `server/src/http/` | Autenticar, comprobar quién puede ver qué, validar entradas, traducir errores | Reglas de rondas |
-| Servicios | `server/src/services/` | Reglas y casos de uso (rondas, revisores, cuenta, revisión) | Conocer HTTP |
-| Repositorios | `server/src/repos/` | Consultas y escrituras de una tabla o grupo de tablas | Reglas |
-| Puerto y adaptador | `server/src/db/` | `port.ts` define lo que la aplicación necesita de una base; `sqlite.ts` lo cumple con `node:sqlite` | Ser usado por rutas |
+| Servicios | `server/src/services/` y `service.ts` | Reglas y casos de uso (cuenta, revisión, revisores, ítems, rondas, hilos, fechas) | Conocer HTTP ni escribir SQL |
+| Repositorios | `server/src/repos/` | Consultas y escrituras agrupadas por tabla: `reviews`, `rounds`, `reviewers`, `items`, `versions`, `comments`, `threads`, `decisions`, `clips`... | Contener reglas |
+| Puerto y adaptador | `server/src/db/` | `port.ts` define lo que la aplicación necesita de una base; `sqlite.ts` lo cumple con `node:sqlite` (esquema, migraciones, transacciones) | Ser usado por rutas, servicios ni vistas |
 
-El arranque queda en `index.ts` (solo escucha y programa tareas) y la construcción de la aplicación en `app.ts`, que las pruebas llaman sin abrir puertos.
+La construcción de la aplicación está en `app.ts` y el arranque (escuchar un puerto y programar tareas) en `index.ts`. Las pruebas llaman a `app.ts` sin abrir puertos (ADR-003).
 
-Una prueba de regresión (R-01) compara la tabla de rutas con una copia guardada. Si la refactorización cambia, quita o añade una ruta, la prueba falla.
+Fuera de `repos/` y `db/` no queda SQL en el servidor. Las sentencias específicas de SQLite (`PRAGMA`, `sqlite_master`) están en el adaptador y los repositorios usan sintaxis estándar, como `ON CONFLICT DO NOTHING`.
+
+La prueba R-01 compara la lista de rutas expuestas (71) con una copia guardada: si una ruta aparece, desaparece o cambia de método, la prueba falla.
 
 ## Consecuencias
 
-- Cambiar el motor de base de datos pasa por un archivo (`db/sqlite.ts`) y la interfaz `Database`. Las consultas que ya están en `repos/` no usan funciones propias de SQLite: se sustituyó `INSERT OR IGNORE` por `ON CONFLICT DO NOTHING` (estándar) y la consulta de columnas pasó al adaptador.
-- Las reglas de cuenta, revisión, revisores y rondas se pueden probar y leer sin pasar por HTTP.
-- `index.ts` pasó de 1 357 líneas a 29 (solo el arranque). Las rutas quedaron en nueve archivos (unas 850 líneas en total) y los casos de uso y las consultas en `services/` y `repos/`.
+- Cambiar el motor de base de datos se concentra en `db/sqlite.ts` y en la interfaz `Database`; ninguna ruta, regla ni vista depende de SQLite.
+- Las reglas se leen sin pasar por HTTP ni por SQL, y un cambio en una consulta se hace en un solo repositorio.
+- `index.ts` tiene 29 líneas. Las rutas están en nueve archivos y los casos de uso, en `services/`.
 
-## Deuda declarada (no se oculta)
+## Límites declarados
 
-1. **No es un cambio de motor sin trabajo.** El puerto es síncrono, como `node:sqlite`. PostgreSQL exige operaciones asíncronas, y eso obliga a pasar `await` por los repositorios, los servicios y las rutas. Además quedan consultas con sintaxis específica (`COALESCE`, `LIMIT`, `MAX`) que habría que revisar y un esquema que hoy se crea en `db/sqlite.ts`.
-2. **SQL fuera de los repositorios.** Siguen con SQL directo: `service.ts`, `view.ts`, `delivery.ts`, `mcp.ts` (fuera del alcance) y, dentro de las rutas, `items`, `reviewerComments`, `reviewerRound` y `threads`, además de los servicios `dateRequests` y `threads` y las guardas de acceso. Pasarlos a `repos/` es mecánico pero extenso.
-3. **Cobertura por módulo.** Las rutas todavía no tienen pruebas propias; se cubren por las pruebas de integración sobre la aplicación completa (ADR-003).
+1. **El puerto es síncrono**, como `node:sqlite`. Un motor de red, como PostgreSQL, exige operaciones asíncronas, y eso significa añadir `await` en repositorios, servicios y rutas. El contrato de los repositorios no cambia, pero el trabajo existe.
+2. **El esquema y las migraciones** están escritos para SQLite en el adaptador. Otro motor necesita su propio esquema.
+3. **No se probó con otro motor.** Las consultas usan SQL estándar en su gran mayoría, pero hay expresiones que habría que revisar en el cambio, como las banderas enteras 0/1 y `LIKE`.
+4. **Los parámetros de los repositorios generados para las consultas de servicios y vistas** se tipan como `any`. Los repositorios más usados de las rutas tienen tipos explícitos.
+5. **La cobertura por módulo** de las rutas llega por las pruebas de integración sobre la aplicación completa (ADR-003), no por pruebas propias.
 
-**Responsable y criterio de cierre:** Cristian Meneses. La deuda 2 se da por cerrada cuando `grep` de `one(`, `all(`, `run(` e `insert(` solo encuentre archivos de `repos/` y `db/`. La deuda 1 se aborda cuando se decida cambiar de motor, y se mide con una ejecución de `npm run verify` sobre PostgreSQL.
+**Responsable y criterio:** Cristian Meneses. El límite 1 se da por resuelto cuando `npm run verify` termina en cero con un adaptador de otro motor.
 
 ## Relación con otros ADR
 
-Complementa el [ADR-003](adr-003-pruebas-sobre-la-aplicacion-real.md): las pruebas sobre la aplicación real son la red de seguridad que permitió refactorizar sin cambiar el comportamiento.
+Complementa el [ADR-003](adr-003-pruebas-sobre-la-aplicacion-real.md): las pruebas sobre la aplicación real comprueban que las capas cumplen lo mismo que el producto.

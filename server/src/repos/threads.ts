@@ -56,3 +56,15 @@ export const openQuestionOf = (commentId: any) =>
 
 export const repliesOf = (commentId: any) =>
   all('SELECT p.*, r.name reviewer_name, t.name via_name FROM replies p LEFT JOIN reviewers r ON r.id = p.reviewer_id LEFT JOIN agent_tokens t ON t.id = p.via_token_id WHERE comment_id = ? ORDER BY p.id', commentId);
+
+export const insertReplyVia = (commentId: any, authorKind: any, reviewerId: any, text: any, createdAt: any, viaTokenId: any) =>
+  insert('INSERT INTO replies (comment_id, author_kind, reviewer_id, text, created_at, via_token_id) VALUES (?,?,?,?,?,?)', commentId, authorKind, reviewerId, text, createdAt, viaTokenId);
+
+export const markCleared = (at: any, id: any) =>
+  run('UPDATE questions SET cleared_at = ? WHERE id = ?', at, id);
+
+export const countAskedToCreator = (reviewId: any) =>
+  one(`SELECT COUNT(*) n FROM questions q JOIN comments c ON c.id = q.comment_id JOIN items i ON i.id = c.item_id WHERE i.review_id = ? AND q.cleared_at IS NULL AND q.target_kind = 'creator' AND c.state = 'sent'`, reviewId);
+
+export const insertCreatorReplyVia = (commentId: any, authorKind: any, text: any, createdAt: any, viaTokenId: any) =>
+  insert('INSERT INTO replies (comment_id, author_kind, text, created_at, via_token_id) VALUES (?,?,?,?,?)', commentId, authorKind, text, createdAt, viaTokenId);

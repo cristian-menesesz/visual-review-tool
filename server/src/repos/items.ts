@@ -41,3 +41,12 @@ export const allOf = (reviewId: any) =>
 
 export const finalFilesOf = (itemId: any) =>
   all('SELECT f.*, v.number FROM final_files f JOIN versions v ON v.id = f.version_id WHERE f.item_id = ? ORDER BY f.id', itemId);
+
+export const finalFileOfVersion = (versionId: any) =>
+  one('SELECT id FROM final_files WHERE version_id = ?', versionId);
+
+export const maxPosition = (reviewId: any) =>
+  one('SELECT MAX(position) n FROM items WHERE review_id = ?', reviewId);
+
+export const insertItemAt = (reviewId: any, title: any, position: any, createdAt: any) =>
+  insert('INSERT INTO items (review_id, title, position, created_at) VALUES (?,?,?,?)', reviewId, title, position, createdAt);

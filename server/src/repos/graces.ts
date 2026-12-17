@@ -1,5 +1,7 @@
 import { insert, one, run } from '../db.js';
 
+/** Repositorio del tiempo extra («gracia») que se da a una ronda cerrada por vencimiento. */
+
 export const activeOf = (roundId: any) =>
   one('SELECT * FROM graces WHERE round_id = ? AND ended_at IS NULL', roundId);
 

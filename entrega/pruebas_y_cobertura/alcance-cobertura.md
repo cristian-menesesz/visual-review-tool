@@ -12,10 +12,10 @@
 
 | Métrica | Valor |
 |---|---|
-| Sentencias | 63,7 % (1 318 de 2 070) |
-| Líneas | 70,4 % (1 144 de 1 625) |
-| Funciones | 69,4 % (275 de 396) |
-| Ramas | 48,6 % (678 de 1 395) |
+| Sentencias | 65,5 % (1 678 de 2 563) |
+| Líneas | 73,7 % (1 384 de 1 879) |
+| Funciones | 62,4 % (406 de 651) |
+| Ramas | 48,4 % (680 de 1 405) |
 
 El mínimo del enunciado (60 %) se cumple en sentencias y líneas. Las ramas quedan por debajo: muchas son validaciones de entradas poco comunes que no se probaron una por una.
 
@@ -32,6 +32,7 @@ El mínimo del enunciado (60 %) se cumple en sentencias y líneas. Las ramas que
 | `delivery.ts` | Canales externos (SMTP, WhatsApp, Slack, Discord): requieren servicios de terceros |
 | `mcp.ts` | Servidor MCP: declarado fuera del alcance de esta entrega |
 | `signoff.ts` | Generación del PDF de firma: solo se prueba su control de acceso |
+| `repos/outbox.ts`, `repos/agents.ts` | Persistencia de la cola de mensajes y de los agentes, que son módulos excluidos |
 | `locales/**` | Tablas de traducción: son datos, no lógica |
 
 La exclusión no se eligió para alcanzar el porcentaje: son módulos que el flujo del MVP no usa. La interfaz web (`web/`) no entra en la medición: se verificó a mano y con capturas.

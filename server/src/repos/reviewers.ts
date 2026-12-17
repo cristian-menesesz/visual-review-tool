@@ -98,3 +98,15 @@ export const unsubscribedWithContext = (id: any) =>
 
 export const langOf = (id: any) =>
   one('SELECT lang FROM reviewers WHERE id = ?', id);
+
+export const positionOf = (id: any) =>
+  one('SELECT position FROM reviewers WHERE id = ?', id);
+
+export const activeIdOf = (id: any, reviewId: any) =>
+  one('SELECT id FROM reviewers WHERE id = ? AND review_id = ? AND removed_at IS NULL', id, reviewId);
+
+export const insertReviewerAt = (reviewId: any, name: any, contact: any, role: any, token: any, position: any, createdAt: any) =>
+  insert('INSERT INTO reviewers (review_id, name, contact, role, token, position, created_at) VALUES (?,?,?,?,?,?,?)', reviewId, name, contact, role, token, position, createdAt);
+
+export const updateBackupEmail = (email: any, id: any) =>
+  run('UPDATE reviewers SET backup_email = ? WHERE id = ?', email, id);

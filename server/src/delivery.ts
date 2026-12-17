@@ -10,7 +10,7 @@ import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import nodemailer, { type Transporter } from 'nodemailer';
-import { DATA_DIR, all, insert, now, one, run } from './db.js';
+import { DATA_DIR, now } from './db.js';
 import { creatorLang, joinList, Lang, langOr, reviewerLang, T, tr } from './i18n.js';
 import * as repo from './repos/index.js';
 
@@ -401,7 +401,7 @@ export function enqueueEmail(to: string, subject: string, body: string, link?: s
 
 const monthStart = (t = now()) => { const d = new Date(t); return new Date(d.getFullYear(), d.getMonth(), 1).getTime(); };
 export const emailsSentThisMonth = () =>
-  one<{ n: number }>(`SELECT COUNT(*) AS n FROM outbox WHERE used_channel = 'email' AND delivered_at >= ?`, monthStart())!.n;
+  repo.outbox.emailsDeliveredSince(monthStart());
 const capReached = () => emailsSentThisMonth() >= emailMonthlyCap();
 const CAP_WARNING = T('Monthly email limit reached');
 

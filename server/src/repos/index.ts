@@ -1,5 +1,6 @@
 /** Punto de entrada de la capa de persistencia: un espacio de nombres por grupo de tablas. */
 export * as accounts from './accounts.js';
+export * as agents from './agents.js';
 export * as clips from './clips.js';
 export * as comments from './comments.js';
 export * as dateRequests from './dateRequests.js';
