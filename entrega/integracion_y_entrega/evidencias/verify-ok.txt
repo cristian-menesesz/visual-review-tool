@@ -26,25 +26,25 @@
  RUN  v5.1.2 D:/courses/upb/proyecto-de-ingenieria-de-software/ejercicios/final/ProyectoFinal/server
       Coverage enabled with v8
 
-(node:37976) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(node:11916) ExperimentalWarning: SQLite is an experimental feature and might change at any time
 (Use `node --trace-warnings ...` to show where the warning was created)
-(node:24224) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(node:21428) ExperimentalWarning: SQLite is an experimental feature and might change at any time
 (Use `node --trace-warnings ...` to show where the warning was created)
-(node:36892) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(node:37632) ExperimentalWarning: SQLite is an experimental feature and might change at any time
 (Use `node --trace-warnings ...` to show where the warning was created)
-(node:30768) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(node:26876) ExperimentalWarning: SQLite is an experimental feature and might change at any time
 (Use `node --trace-warnings ...` to show where the warning was created)
 (node:36868) ExperimentalWarning: SQLite is an experimental feature and might change at any time
 (Use `node --trace-warnings ...` to show where the warning was created)
-(node:36640) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(node:38908) ExperimentalWarning: SQLite is an experimental feature and might change at any time
 (Use `node --trace-warnings ...` to show where the warning was created)
-(node:30296) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(node:35724) ExperimentalWarning: SQLite is an experimental feature and might change at any time
 (Use `node --trace-warnings ...` to show where the warning was created)
 
  Test Files  7 passed (7)
       Tests  32 passed (32)
-   Start at  21:44:43
-   Duration  4.16s (tests 85%, import 7%, transform 6%, worker 2%, setup 1%)
+   Start at  21:51:03
+   Duration  3.07s (tests 87%, import 8%, transform 2%, worker 2%, setup 1%)
 
 [34m % [39m[2mCoverage report from [22m[33mv8[39m
 ------------|---------|----------|---------|---------|--------------------------
@@ -88,4 +88,4 @@ computing gzip size...
 - Using dynamic import() to code-split the application
 - Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
 - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.[39m
-[32m✓ built in 3.15s[39m
+[32m✓ built in 2.47s[39m

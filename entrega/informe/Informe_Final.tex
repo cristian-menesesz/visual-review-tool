@@ -1,0 +1,246 @@
+% Compilar con XeLaTeX (usa la fuente Inter Tight instalada en el sistema).
+\documentclass[10pt,letterpaper]{article}
+
+\usepackage{fontspec}
+\setmainfont{InterTight}[
+  Path = fonts/, Extension = .ttf,
+  UprightFont = *-Regular, BoldFont = *-Bold,
+  ItalicFont = *-Italic, BoldItalicFont = *-BoldItalic]
+\setmonofont{Consolas}[Scale=0.92]
+\usepackage[spanish,es-noshorthands,es-tabla]{babel}
+\usepackage[margin=1in]{geometry}
+\usepackage{graphicx}
+\usepackage[table]{xcolor}
+\usepackage{tabularx,array,colortbl,xltabular}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta}
+\usepackage[hidelinks]{hyperref}
+\usepackage{xurl}
+\urlstyle{tt}
+
+% ---------------------------------------------------------------- colores
+\definecolor{navy}{RGB}{30,36,69}
+\definecolor{rowgray}{RGB}{237,237,237}
+\definecolor{rulegray}{RGB}{201,201,201}
+
+% ---------------------------------------------------------------- texto
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.55em}
+\linespread{1.08}
+\setlist{nosep,leftmargin=1.6em,topsep=0.2em,itemsep=0.25em}
+\pagestyle{empty}
+\renewcommand{\thesubsection}{\thesection.\arabic{subsection}}
+
+\titleformat{\section}{\normalsize\bfseries}{\thesection.}{0.4em}{}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection}{0.4em}{}
+\titlespacing*{\section}{0pt}{1.4em}{0.25em}
+\titlespacing*{\subsection}{0pt}{1.0em}{0.2em}
+
+\newcommand{\code}[1]{\texttt{#1}}
+
+% ---------------------------------------------------------------- tablas
+% Encabezado en negrita sin relleno, filas alternadas gris/blanco,
+% primera columna en negrita y separada por una línea vertical gris.
+\arrayrulecolor{rulegray}
+\setlength{\arrayrulewidth}{0.5pt}
+\renewcommand{\arraystretch}{1.35}
+\setlength{\tabcolsep}{5pt}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newcolumntype{F}[1]{>{\raggedright\arraybackslash\bfseries}p{#1}}
+\newcommand{\thead}[1]{\textbf{#1}}
+\newcommand{\headrule}{\noalign{\global\arrayrulewidth=1.2pt}\hline\noalign{\global\arrayrulewidth=0.5pt}}
+\setlength{\LTpre}{0.4em}
+\setlength{\LTpost}{0.4em}
+\newenvironment{tabla}[1]
+  {\rowcolors{2}{rowgray}{white}\xltabular{\linewidth}{#1}}
+  {\hline\endxltabular}
+
+\begin{document}
+
+\begin{tikzpicture}[remember picture, overlay,
+    every node/.style={anchor=base west, inner sep=0pt, text=white, align=left}]
+  \fill[navy] (current page.south west) rectangle (current page.north east);
+  \node[anchor=north west] at ([xshift=72pt, yshift=-93pt]current page.north west)
+    {\includegraphics[width=169pt]{upb-logo.png}};
+  \node[text width=468pt, align=left,
+        font=\fontsize{24}{31}\selectfont\bfseries]
+    at ([xshift=72pt, yshift=-206pt]current page.north west)
+    {Visual Review Tool: del MVP a una entrega verificable};
+  \node[font=\fontsize{12}{14}\selectfont]
+    at ([xshift=72pt, yshift=-299pt]current page.north west) {Trabajo final integrador};
+  \node[font=\fontsize{14}{17}\selectfont\bfseries]
+    at ([xshift=72pt, yshift=-340pt]current page.north west) {Cristian Meneses};
+  \node[font=\fontsize{12}{14.6}\selectfont\bfseries]
+    at ([xshift=72pt, yshift=-582pt]current page.north west)
+    {Universidad Privada Boliviana\\ Facultad de Ingenierías y Arquitectura\\
+     Ingeniería de Sistemas Computacionales};
+  \node[font=\fontsize{12}{14}\selectfont]
+    at ([xshift=72pt, yshift=-698pt]current page.north west)
+    {Cochabamba, Bolivia Diciembre 2026};
+\end{tikzpicture}
+\newpage
+
+\textbf{Visual Review Tool: del MVP a una entrega verificable}
+
+Este informe resume el producto entregado, cómo se comprobó y dónde queda la evidencia. La versión entregada es la etiqueta \code{v1.0-rc1} del repositorio local (ver \path{codigo_o_enlace_repositorio.txt}). Todas las cifras proceden de la ejecución de \code{npm run verify} registrada en \path{integracion_y_entrega/evidencias/}.
+
+\section{Línea base del producto}
+
+\textbf{Propósito.} Una creadora comparte trabajos visuales (imágenes y PDF) con sus clientes mediante un enlace personal. Los clientes marcan sobre la imagen lo que quieren cambiar y lo explican; la creadora responde y envía versiones nuevas por rondas. El cliente no necesita cuenta.
+
+\textbf{Usuarios.} La creadora (tiene cuenta), el revisor (solo enlace) y el aprobador, que es un revisor con poder de decisión.
+
+\textbf{Qué se entregó.} Un solo producto ejecutable que une dos trabajos previos: un backend completo (Node, Fastify y SQLite) y el diseño de interfaz «B», portado a la interfaz web que ya hablaba con ese backend.
+
+\begin{tabla}{F{2.6cm} L}
+\thead{Elemento} & \thead{Detalle} \\ \headrule
+Incluido & Ciclo completo de una ronda: envío de la revisión, comentarios con marcas, hilos de respuesta, decisiones del aprobador, cierre de ronda y ronda 2 con una versión nueva; mensajes en seis idiomas; control de acceso. \\
+Excluido & Comentarios por voz con transcripción, reconocimiento de texto en imágenes, entrega por WhatsApp, Slack y Discord, y el servidor MCP para agentes. Existen en el código, pero no se verifican ni se muestran. \\
+Limitaciones & Los comentarios flotantes del diseño B no se portaron. No hay despliegue en producción ni repositorio remoto. No se probó concurrencia entre varios procesos. \\
+\end{tabla}
+
+\section{Requisitos, planificación y trazabilidad}
+
+El plan inicial era un MVP del ciclo de revisión con el diseño B completo. Lo entregado difiere en un punto: los comentarios flotantes se sustituyeron por el panel lateral (ADR-002). Todo lo demás se cumplió.
+
+\begin{tabla}{F{1.25cm} L >{\raggedright\arraybackslash}p{2.0cm}}
+\thead{ID} & \thead{Requisito} & \thead{Estado final} \\ \headrule
+RF-01 & La creadora ingresa por enlace al correo, crea una revisión con ítems y revisores, y la envía. & Completo \\
+RF-02 & El revisor marca sobre la imagen, escribe, guarda y envía su comentario con su enlace personal. & Completo \\
+RF-03 & La creadora ve cada comentario con su área marcada, responde en hilos y lo marca como hecho. & Completo \\
+RF-04 & El aprobador decide cada ítem y cierra la ronda; la creadora abre la ronda 2 con una versión nueva. & Completo \\
+RF-05 & Los mensajes salen en el idioma del destinatario. & Completo \\
+RF-06 & Una ronda cerrada no admite comentarios nuevos. & Completo \\
+RF-07 & Cada enlace y cada sesión ven solo lo suyo. & Completo \\
+\end{tabla}
+
+\textbf{Matriz de trazabilidad.} Seis cadenas completas, de la necesidad a la evidencia (detalle en \path{pruebas_y_cobertura/matriz-trazabilidad.md}).
+
+\begin{tabla}{F{1.25cm} >{\raggedright\arraybackslash}p{1.5cm} L >{\raggedright\arraybackslash}p{3.0cm} >{\raggedright\arraybackslash}p{1.6cm}}
+\thead{Req.} & \thead{Historia} & \thead{Criterio de aceptación} & \thead{Pruebas} & \thead{Resultado} \\ \headrule
+RF-01 & HU-01 & La revisión queda activa con la ronda 1 abierta; cada revisor tiene su enlace; no se repite un contacto. & A-01, I-02, DEF-02, S-04 & Aprobado \\
+RF-02 & HU-02 & La marca y el texto se guardan tal cual; lo vacío o demasiado largo se rechaza; las marcas se normalizan. & A-01, U-02, S-07, S-08, DEF-01 & Aprobado \\
+RF-03 & HU-03 & El comentario llega a la creadora con su área; se puede responder y marcar como hecho. & A-01, U-01, I-03, I-04 & Aprobado \\
+RF-04 & HU-04 & Solo el aprobador decide; pedir cambios exige un comentario abierto; la ronda 2 parte de la versión nueva. & A-02, I-05, I-07, I-10, S-03 & Aprobado \\
+RF-06 & HU-05 & Una ronda cerrada responde 409 y no guarda nada. & F-01, I-08 & Aprobado \\
+RF-07 & HU-06 & Enlace desconocido 404; sin sesión 401; sesión ajena 404. & S-01, S-02, S-05, S-06 & Aprobado \\
+\end{tabla}
+
+\textbf{Decisión de alcance y modificación relevante.} Cristian Meneses decidió dejar el servidor MCP fuera de la entrega, porque ya se trabajó en una práctica anterior y habría añadido complejidad sin aportar al flujo central. El 17 de diciembre de 2026 se cambió el arranque del servidor para poder probarlo sin abrir puertos (\code{export \{ app \}}); el efecto es que las pruebas llaman a la aplicación real. La bitácora completa está en \path{requisitos_y_planificacion/alcance-y-backlog.md}.
+
+\section{Arquitectura y construcción}
+
+\begin{center}
+\begin{tikzpicture}[
+  box/.style={draw=rulegray, fill=rowgray, align=center, font=\footnotesize,
+              text width=2.55cm, minimum height=3.0em, inner sep=4pt},
+  arr/.style={-{Latex[length=2mm]}, navy, thick},
+  node distance=0.4cm and 0.5cm]
+  \node[box] (web) {\textbf{Web}\\ React, diseño B};
+  \node[box, right=of web] (api) {\textbf{API}\\ Fastify: sesión, enlaces, validación};
+  \node[box, right=of api] (svc) {\textbf{Servicio}\\ rondas, reglas, mensajes};
+  \node[box, right=of svc] (db) {\textbf{SQLite}\\ claves foráneas};
+  \node[box, below=of svc] (files) {\textbf{Archivos}\\ recortes con sharp};
+  \draw[arr] (web) -- (api);
+  \draw[arr] (api) -- (svc);
+  \draw[arr] (svc) -- (db);
+  \draw[arr] (api) |- (files);
+\end{tikzpicture}
+\end{center}
+
+El navegador habla con el API por HTTP y JSON. El API autentica (cookie de sesión para la creadora, código del enlace para el revisor), valida las entradas y traduce los resultados a códigos HTTP. El servicio contiene las reglas de las rondas. Solo el servidor toca la base de datos y el disco. Los servicios externos son el correo SMTP, opcional (sin él se escriben archivos \code{.eml}); la entrega por mensajería queda fuera del alcance.
+
+\textbf{ADR-001: el enlace personal es la identidad del revisor.} Se comparó con cuentas con contraseña, inicio de sesión con Google y un enlace genérico donde cada persona escribe su nombre. Se eligió un enlace único con un código aleatorio de 192 bits, porque evita la fricción de una cuenta y mantiene la atribución. Consecuencia: quien obtiene el enlace actúa como esa persona; el registro de aperturas y el reemplazo del enlace lo limitan. Riesgo aceptado: no hay límite de intentos contra la adivinanza.
+
+\textbf{Contratos.} Cada ruta define entradas, validaciones, salidas y errores. Los más relevantes son el borrador y el guardado de comentarios (texto de hasta 10\,000 caracteres, marcas limitadas a 0--1), las decisiones (solo el aprobador) y el cierre de ronda. El detalle está en \path{arquitectura_y_decisiones/contratos.md}.
+
+\textbf{Reducción del acoplamiento.} El archivo principal del servidor abría el puerto al importarse. Ahora exporta la aplicación y no escucha puertos durante las pruebas (ADR-003). Así se prueban las rutas reales con \code{inject} sobre una base SQLite temporal.
+
+\textbf{Flujo principal y excepción.} En el flujo principal, la creadora envía la revisión; el revisor dibuja una marca, escribe «Subir el botón y darle más contraste», guarda y envía; el aprobador pide cambios; la creadora ve el comentario con su área. La excepción es un enlace inexistente: el sistema responde 404 sin revelar ninguna revisión. Las capturas 01 a 11 están en \path{integracion_y_entrega/evidencias/capturas/}.
+
+\section{Pruebas, cobertura y defectos}
+
+Se ejecutaron \textbf{32 pruebas: 32 aprobadas y ninguna fallida}. Todas corren contra el API real y una base SQLite creada y descartada por cada archivo de pruebas.
+
+\begin{tabla}{F{2.6cm} L >{\raggedright\arraybackslash}p{1.7cm}}
+\thead{Tipo} & \thead{Pruebas} & \thead{Cantidad} \\ \headrule
+Unitarias & Caja que rodea las marcas (U-01), comentario vacío o con contenido (U-02), plurales y traducción (U-03). & 3 \\
+Integración & Ruta completa creadora--revisor--aprobador (I-01), hilos, hecho y deshacer, ronda 2, borradores, archivo y borrado, enlaces, roles, archivos y cuenta (I-02 a I-17). & 17 \\
+Aceptación & Ruta normal (A-01, que es I-01) y ruta con alternativa: omitir un cambio, versión 2 y ronda 2 (A-02). & 2 \\
+Fallo & Una ronda cerrada rechaza comentarios con 409 y no guarda nada (F-01). & 1 \\
+Seguridad & Enlace desconocido, sesión ajena, rol, entradas inválidas y manipuladas (S-01 a S-08). & 8 \\
+Regresión & Los dos defectos corregidos (DEF-01 y DEF-02). & 2 \\
+\end{tabla}
+
+El criterio de A-01 se considera satisfecho cuando el comentario guardado por el revisor aparece en la vista de la creadora con su texto exacto y la ronda termina cerrada. El de A-02, cuando además la versión 2 queda asociada al ítem y la autora confirma la corrección en la ronda 2.
+
+\textbf{Cobertura.} La herramienta es Vitest con V8, el comando es \code{npm run test:cov}, la versión es \code{v1.0-rc1} y la fecha es el 17 de diciembre de 2026. El código medido es el flujo de revisión del servidor: rutas, reglas de rondas, vistas, base de datos, archivos, recortes y traducción de mensajes. Se excluyen la voz, el reconocimiento de texto, la entrega por canales externos, el servidor MCP, el PDF de firma y las tablas de idiomas, porque el flujo del MVP no los usa. El resultado es de 62,0\,\% en sentencias (1\,199 de 1\,934), 68,9\,\% en líneas, 67,4\,\% en funciones y 48,4\,\% en ramas. El mínimo de 60\,\% se cumple en sentencias y líneas, y la ejecución falla si baja de ese umbral. La interfaz web no entra en la medición. Un porcentaje alto no prueba la ausencia de defectos.
+
+\textbf{Defectos y límites.}
+
+\begin{tabla}{F{1.25cm} L >{\raggedright\arraybackslash}p{2.6cm}}
+\thead{ID} & \thead{Hallazgo y acción} & \thead{Estado} \\ \headrule
+DEF-01 & Un comentario de más de 10\,000 caracteres se recortaba en silencio y respondía 200. Ahora responde 400. & Corregido; la prueba falló antes y aprueba después \\
+DEF-02 & Se podía añadir dos veces el mismo contacto, incluso con otras mayúsculas, y la persona quedaba con dos enlaces. Ahora responde 409. & Corregido; la prueba falló antes y aprueba después \\
+LIM-01 & Más de 50 marcas en un comentario se recortan sin aviso. & Abierto, gravedad baja \\
+LIM-02 & Decidir dos veces el mismo ítem en la misma ronda responde 200 las dos veces. & Abierto, gravedad baja \\
+\end{tabla}
+
+Algunas pruebas de integración comprueban solo que el servidor no responda con un error interno (por ejemplo I-06 e I-13). Son comprobaciones débiles y se declaran como tales.
+
+\section{Entrega y recuperación}
+
+\textbf{Reproducción.} El \code{README.md} indica plataforma (Node 24), instalación (\code{npm install}), arranque (\code{npm run dev}), datos de prueba ficticios (\code{node scripts/seed-demo.mjs}) y comprobación de salud. No requiere variables secretas.
+
+\textbf{Automatización.} \code{npm run verify} comprueba los tipos, ejecuta las pruebas con cobertura y compila el web. El archivo \path{.github/workflows/ci.yml} lo ejecuta en cada cambio. El repositorio es local, así que la ejecución identificable es la local, registrada en \path{integracion_y_entrega/evidencias/verify-ok.txt}: tipos sin errores, 32 pruebas aprobadas y web compilado.
+
+\textbf{Versión candidata.} La etiqueta \code{v1.0-rc1} se ejecuta en un entorno local controlado. No hay un servidor remoto de publicación.
+
+\textbf{Fallo controlado y recuperación.} Se introdujo a propósito un error de tipos en \path{server/src/view.ts}. La verificación terminó con código 2 y el mensaje \code{TS2322} sin ejecutar pruebas. Se revirtió el cambio y la verificación volvió a terminar con código 0 y 32 pruebas aprobadas. Limitación: es un fallo de compilación provocado; no se simuló una caída de un servicio en producción.
+
+\section{Seguridad y riesgos}
+
+\begin{tabla}{F{1.25cm} L >{\raggedright\arraybackslash}p{1.4cm} L}
+\thead{ID} & \thead{Riesgo y control} & \thead{Prioridad} & \thead{Prueba y riesgo residual} \\ \headrule
+RS-01 & Alguien adivina un enlace de revisor. Control: código de 192 bits y respuesta 404 sin datos. & Media & S-01. No hay límite de intentos. \\
+RS-02 & Acceso a revisiones ajenas cambiando un identificador. Control: cada ruta verifica la pertenencia del recurso. & Alta & S-02, S-05, S-06. Cada ruta nueva debe repetir la verificación. \\
+RS-03 & Un revisor sin rol decide o cierra la ronda. Control: verificación de rol, respuesta 403. & Alta & S-03. El rol lo asigna la creadora. \\
+RS-04 & Entradas manipuladas. Control: normalización de marcas y límites de longitud. & Media & S-07, S-08, DEF-01. LIM-01 queda abierto. \\
+\end{tabla}
+
+Las comprobaciones de seguridad negativas incluyen un enlace desconocido (404), una sesión ajena (404), un revisor que intenta decidir (403) y un revisor que intenta actuar sobre otra revisión. Ningún secreto ni dato real está en el repositorio: los datos de prueba usan dominios \code{example.test}. El detalle está en \path{seguridad_y_riesgos/riesgos-y-controles.md}.
+
+\section{Inteligencia artificial}
+
+El producto incluye un servidor MCP para agentes externos, pero queda fuera del alcance de esta entrega y no se verifica. Por eso no se presenta una ficha de agente. Tampoco hay RAG. El uso de IA para construir el trabajo se declara a continuación.
+
+\section*{Estado final}
+
+Completo: el ciclo de revisión, las pruebas, la cobertura, la automatización local y el control de acceso. Parcial: el diseño B, sin comentarios flotantes. Pendiente: repositorio remoto, despliegue, límite de intentos y los dos límites abiertos.
+
+\subsection*{Uso de IA}
+
+\begin{itemize}
+\item \textbf{Modelo:} Claude Sonnet 5.5 (Anthropic), mediante Claude Code.
+\item \textbf{Generación del texto:} el modelo generó las pruebas, las correcciones, la capa de estilos y los documentos de este expediente. Cada parte se pidió con un objetivo definido y se revisó personalmente antes de usarla.
+\item \textbf{Consultor externo:} el modelo se usó para contrastar el expediente con el enunciado y detectar requisitos sin cubrir, como la prueba de fallo, la comprobación de seguridad negativa y el alcance justificado de la cobertura.
+\item \textbf{Verificación personal:} las cifras del informe se compararon con la salida ejecutada de \code{npm run verify}, y los criterios, con el enunciado.
+\end{itemize}
+
+\newpage
+\section*{Anexo: capturas del flujo real}
+
+Versión \code{v1.0-rc1}, datos ficticios. La serie completa (01 a 11) está en \path{integracion_y_entrega/evidencias/capturas/}.
+
+\begin{center}
+\includegraphics[width=0.48\linewidth]{../integracion_y_entrega/evidencias/capturas/05-comentario-enviado.png}\hfill
+\includegraphics[width=0.48\linewidth]{../integracion_y_entrega/evidencias/capturas/07-aprobador-pide-cambios.png}\\[0.8em]
+\includegraphics[width=0.48\linewidth]{../integracion_y_entrega/evidencias/capturas/10-creadora-ve-comentarios.png}\hfill
+\includegraphics[width=0.48\linewidth]{../integracion_y_entrega/evidencias/capturas/11-excepcion-enlace-invalido.png}
+\end{center}
+
+Arriba a la izquierda: el comentario enviado por el revisor. Arriba a la derecha: el aprobador pide cambios. Abajo a la izquierda: la creadora ve el comentario con su área marcada. Abajo a la derecha: la excepción, un enlace inexistente.
+
+\end{document}
