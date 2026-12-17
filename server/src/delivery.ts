@@ -10,12 +10,8 @@ import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import nodemailer, { type Transporter } from 'nodemailer';
-import { DATA_DIR, all, db, insert, now, one, run } from './db.js';
+import { DATA_DIR, all, insert, now, one, run } from './db.js';
 import { creatorLang, joinList, Lang, langOr, reviewerLang, T, tr } from './i18n.js';
-
-// Each queued message remembers the language it was written in (for the template words around it).
-if (!(db.prepare('PRAGMA table_info(outbox)').all() as { name: string }[]).some((c) => c.name === 'lang'))
-  db.exec('ALTER TABLE outbox ADD COLUMN lang TEXT');
 
 /* ---------- Types ---------- */
 

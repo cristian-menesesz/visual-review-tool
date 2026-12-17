@@ -1,6 +1,6 @@
 import { rmSync } from 'node:fs';
 import path from 'node:path';
-import { all, db, FILES_DIR, insert, now, one, run, tx } from './db.js';
+import { all, exec, FILES_DIR, insert, now, one, run, tx, withoutIntegrityChecks } from './db.js';
 import { enqueue } from './delivery.js';
 import { fmtDateFor, joinList, Lang, recipientLocale, T, tr, trMatch, trn } from './i18n.js';
 import { queueCrops } from './crops.js';
@@ -660,8 +660,7 @@ export function purgeDeleted(t = now()) {
     for (const f of files) { try { rmSync(path.join(FILES_DIR, f), { force: true, recursive: true }); } catch { /* already gone */ } }
     const reviewerIds = all('SELECT id FROM reviewers WHERE review_id = ?', r.id).map((x) => x.id);
     const inRev = reviewerIds.length ? `(${reviewerIds.join(',')})` : '(NULL)';
-    db.exec('PRAGMA foreign_keys = OFF');
-    try {
+    withoutIntegrityChecks(() => {
       tx(() => {
         const commentIds = `(SELECT id FROM comments WHERE item_id IN ${inItems})`;
         for (const sql of [
@@ -674,10 +673,10 @@ export function purgeDeleted(t = now()) {
           `DELETE FROM graces WHERE round_id IN (SELECT id FROM rounds WHERE review_id = ${r.id})`,
           `DELETE FROM date_requests WHERE review_id = ${r.id}`, `DELETE FROM notifications WHERE review_id = ${r.id}`,
           `UPDATE reviewers SET token = 'purged-' || id, contact = '' WHERE review_id = ${r.id}`,
-        ]) db.exec(sql);
+        ]) exec(sql);
         run('UPDATE reviews SET purged_at = ? WHERE id = ?', t, r.id);
       });
-    } finally { db.exec('PRAGMA foreign_keys = ON'); }
+    });
     console.log(`[purge] review ${r.id}`);
   }
 }

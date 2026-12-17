@@ -8,7 +8,7 @@ import { createHash } from 'node:crypto';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import { z } from 'zod';
-import { all, insert, now, one, run, token, tx } from './db.js';
+import { all, insert, now, one, run, token, tx, columns } from './db.js';
 import { LIMITS, paddedBox, storeUpload, StoredFile, UploadError } from './files.js';
 import { insertVersion, QUOTA_BYTES, quotaError, storageUsed } from './service.js';
 import {
@@ -182,7 +182,7 @@ const text = (obj: unknown) => ({ type: 'text' as const, text: typeof obj === 's
 const image = (png: Buffer) => ({ type: 'image' as const, data: png.toString('base64'), mimeType: 'image/png' });
 
 function cols(table: string) {
-  return (all(`PRAGMA table_info(${table})`) as { name: string }[]).map((c) => c.name);
+  return columns(table);
 }
 
 /** Transcripts, wherever they are stored (comment columns or a per-clip table), when that exists. */

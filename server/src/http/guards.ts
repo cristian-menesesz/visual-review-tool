@@ -3,6 +3,7 @@ import { now, one, token, run } from '../db.js';
 import { LIMITS } from '../files.js';
 import { creatorOf, currentRound, getReview, itemApprovedBefore, roundAccess } from '../service.js';
 import { fail } from '../errors.js';
+import { findCreatorById, findLiveSession, setTimeZone } from '../repos/accounts.js';
 import { num } from './input.js';
 
 /* ======================= Creator auth ======================= */
@@ -10,9 +11,9 @@ import { num } from './input.js';
 export function creatorFrom(req: FastifyRequest) {
   const sid = req.cookies.sid;
   if (!sid) fail(401, 'Sign in to continue');
-  const s = one('SELECT * FROM sessions WHERE token = ? AND expires_at > ?', sid, now());
+  const s = findLiveSession(sid!);
   if (!s) fail(401, 'Your session ended. Sign in again');
-  const c = one('SELECT * FROM creators WHERE id = ?', s!.creator_id)!;
+  const c = findCreatorById(s!.creator_id)!;
   rememberTz(req, 'creators', c);
   return c;
 }
@@ -110,5 +111,5 @@ export function rememberTz(req: FastifyRequest, table: 'creators' | 'reviewers',
   const tz = req.headers['x-tz'];
   if (typeof tz !== 'string' || tz === row.tz || tz.length > 64) return;
   try { new Intl.DateTimeFormat('en', { timeZone: tz }); } catch { return; }
-  run(`UPDATE ${table} SET tz = ? WHERE id = ?`, tz, row.id);
+  setTimeZone(table, row.id, tz);
 }

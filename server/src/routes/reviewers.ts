@@ -101,7 +101,7 @@ export function registerReviewers(app: FastifyInstance) {
     if (reviewer.removed_at) fail(409, '{name} was removed from this review', { name: reviewer.name });
     if (['archived', 'completed'].includes(review.state)) fail(409, 'This review is closed');
     const t = token();
-    run('INSERT OR IGNORE INTO old_tokens (token, reviewer_id, replaced_at) VALUES (?,?,?)', reviewer.token, reviewer.id, now());
+    run('INSERT INTO old_tokens (token, reviewer_id, replaced_at) VALUES (?,?,?) ON CONFLICT DO NOTHING', reviewer.token, reviewer.id, now());
     run('UPDATE reviewers SET token = ? WHERE id = ?', t, reviewer.id);
     if (review.state !== 'draft')
       notify({ reviewId: review.id, to: { kind: 'reviewer', id: reviewer.id }, kind: 'new_link', text: (lang) => tr(lang, '{creator} sent you a new personal link. The old one no longer works.', { creator: creator.name }), link: reviewerLink(t), message: true });

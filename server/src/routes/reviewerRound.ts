@@ -128,7 +128,7 @@ export function registerReviewerRound(app: FastifyInstance) {
       ? one('SELECT id FROM versions WHERE id = ? AND item_id = ? AND round_number IS NOT NULL', asked, item!.id)
       : one('SELECT id FROM versions WHERE item_id = ? AND round_number IS NOT NULL ORDER BY number DESC, id DESC LIMIT 1', item!.id);
     if (!v) fail(404, 'Item not found');
-    run('INSERT OR IGNORE INTO item_views (reviewer_id, item_id, version_id, at) VALUES (?,?,?,?)', reviewer.id, item!.id, v!.id, now());
+    run('INSERT INTO item_views (reviewer_id, item_id, version_id, at) VALUES (?,?,?,?) ON CONFLICT DO NOTHING', reviewer.id, item!.id, v!.id, now());
     return { ok: true };
   });
 

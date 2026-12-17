@@ -1,11 +1,12 @@
 import type { FastifyInstance } from 'fastify';
-import { all, now, run, token, tx } from '../db.js';
 import { getCreatorChannels, setCreatorChannels, testChannel, unsubscribeConfirm, unsubscribePage } from '../delivery.js';
 import { QUOTA_BYTES, RECOVERY_MS, storageByReview, storageUsed } from '../service.js';
 import { fail } from '../errors.js';
 import { reqLang } from '../http/errors.js';
 import { creatorFrom } from '../http/guards.js';
 import { str } from '../http/input.js';
+import { renameCreator } from '../repos/accounts.js';
+import { deleteAccount } from '../services/accounts.js';
 
 export function registerAccount(app: FastifyInstance) {
   app.get('/api/me', async (req) => {
@@ -16,20 +17,14 @@ export function registerAccount(app: FastifyInstance) {
   app.patch('/api/me', async (req) => {
     const c = creatorFrom(req);
     const { name } = req.body as any;
-    if (str(name).trim()) run('UPDATE creators SET name = ? WHERE id = ?', str(name).trim(), c.id);
+    if (str(name).trim()) renameCreator(c.id, str(name).trim());
     return { ok: true };
   });
 
   app.post('/api/me/delete', async (req, reply) => {
     const c = creatorFrom(req);
     if (str((req.body as any).confirm).trim().toLowerCase() !== c.email.toLowerCase()) fail(400, 'Type your email address to confirm');
-    const t = now();
-    tx(() => {
-      for (const r of all("SELECT * FROM reviews WHERE creator_id = ? AND state != 'deleted'", c.id))
-        run("UPDATE reviews SET prev_state = state, state = 'deleted', deleted_at = ? WHERE id = ?", t, r.id);
-      run('UPDATE creators SET deleted_at = ? WHERE id = ?', t, c.id);
-      run('DELETE FROM sessions WHERE creator_id = ?', c.id);
-    });
+    const t = deleteAccount(c.id);
     reply.clearCookie('sid', { path: '/' });
     return { ok: true, purgeAt: t + RECOVERY_MS };
   });
