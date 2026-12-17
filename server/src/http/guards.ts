@@ -3,6 +3,7 @@ import { now, one, token, run } from '../db.js';
 import { LIMITS } from '../files.js';
 import { creatorOf, currentRound, getReview, itemApprovedBefore, roundAccess } from '../service.js';
 import { fail } from '../errors.js';
+import { findByToken, findReviewer, reviewOfReplacedToken } from '../repos/reviewers.js';
 import { findCreatorById, findLiveSession, setTimeZone } from '../repos/accounts.js';
 import { num } from './input.js';
 
@@ -35,7 +36,7 @@ export function ownItem(req: FastifyRequest, itemId: any) {
 }
 
 export function ownReviewer(req: FastifyRequest, id: any) {
-  const r = one('SELECT * FROM reviewers WHERE id = ?', num(id));
+  const r = findReviewer(num(id));
   if (!r) fail(404, 'Reviewer not found');
   const { review, creator } = ownReview(req, r!.review_id);
   return { reviewer: r!, review, creator };
@@ -53,11 +54,11 @@ export function commentWithReview(id: any) {
 
 export function reviewerFrom(req: FastifyRequest) {
   const t = (req.params as any).token;
-  const r = one('SELECT * FROM reviewers WHERE token = ?', t);
+  const r = findByToken(t);
   // Pages for a link that no longer works still say which review it was and who sent it.
   const about = (reviewId: number) => ({ reviewTitle: getReview(reviewId)?.title, creatorName: creatorOf(reviewId).name });
   if (!r) {
-    const old = one('SELECT r.review_id FROM old_tokens o JOIN reviewers r ON r.id = o.reviewer_id WHERE o.token = ?', t);
+    const old = reviewOfReplacedToken(t);
     if (old) fail(410, 'link_replaced', undefined, about(old.review_id));
     fail(404, 'link_unknown');
   }

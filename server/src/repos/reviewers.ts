@@ -1,0 +1,41 @@
+import { insert, now, one, run } from '../db.js';
+
+/** Repositorio de revisores: sus datos, su rol y su enlace personal (con los enlaces reemplazados). */
+
+type Row = Record<string, any>;
+
+export const findReviewer = (id: number) => one<Row>('SELECT * FROM reviewers WHERE id = ?', id);
+export const findActiveReviewer = (id: number, reviewId: number) =>
+  one<Row>('SELECT * FROM reviewers WHERE id = ? AND review_id = ? AND removed_at IS NULL', id, reviewId);
+export const findByToken = (token: string) => one<Row>('SELECT * FROM reviewers WHERE token = ?', token);
+/** Revisión a la que pertenecía un enlace que ya fue reemplazado. */
+export const reviewOfReplacedToken = (token: string) =>
+  one<Row>('SELECT r.review_id FROM old_tokens o JOIN reviewers r ON r.id = o.reviewer_id WHERE o.token = ?', token);
+
+export const nextPosition = (reviewId: number) =>
+  ((one<Row>('SELECT MAX(position) n FROM reviewers WHERE review_id = ?', reviewId)!.n as number | null) ?? 0) + 1;
+export const insertReviewer = (reviewId: number, name: string, contact: string, role: string, token: string, position: number) =>
+  insert('INSERT INTO reviewers (review_id, name, contact, role, token, position, created_at) VALUES (?,?,?,?,?,?,?)',
+    reviewId, name, contact, role, token, position, now());
+
+export const setPreferences = (id: number, backupEmail: string | null, lang: string | null) =>
+  run('UPDATE reviewers SET backup_email = ?, lang = ? WHERE id = ?', backupEmail, lang, id);
+export const setName = (id: number, name: string) => run('UPDATE reviewers SET name = ? WHERE id = ?', name, id);
+export const setBackupEmail = (id: number, email: string | null) => run('UPDATE reviewers SET backup_email = ? WHERE id = ?', email, id);
+export const setLang = (id: number, lang: string | null) => run('UPDATE reviewers SET lang = ? WHERE id = ?', lang, id);
+export const setContact = (id: number, contact: string) => run('UPDATE reviewers SET contact = ? WHERE id = ?', contact, id);
+
+export const setRoleApprover = (id: number) => run("UPDATE reviewers SET role = 'approver' WHERE id = ?", id);
+/** Invariante: una sola persona aprueba. Quien aprobaba pasa a revisor y la nueva pasa a aprobar (todo o nada lo da quien llama). */
+export const makeApprover = (reviewId: number, id: number) => {
+  run("UPDATE reviewers SET role = 'reviewer' WHERE review_id = ? AND role = 'approver'", reviewId);
+  setRoleApprover(id);
+};
+export const deleteReviewer = (id: number) => run('DELETE FROM reviewers WHERE id = ?', id);
+export const markRemoved = (id: number) => run("UPDATE reviewers SET removed_at = ?, role = 'reviewer' WHERE id = ?", now(), id);
+
+/** Cambia el enlace personal y recuerda el anterior para poder avisar que fue reemplazado. */
+export const replaceToken = (id: number, oldToken: string, newToken: string) => {
+  run('INSERT INTO old_tokens (token, reviewer_id, replaced_at) VALUES (?,?,?) ON CONFLICT DO NOTHING', oldToken, id, now());
+  run('UPDATE reviewers SET token = ? WHERE id = ?', newToken, id);
+};
