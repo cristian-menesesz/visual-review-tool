@@ -1,6 +1,6 @@
 # Hallazgos y defectos
 
-Versión de partida: `912a197` y `7f38287` (estado previo a las pruebas). Corrección: `249b882`.
+Versión de partida: `a64dfed` y `2de885c` (estado previo a las pruebas). Corrección: `e7a280c`.
 
 | ID | Hallazgo | Reproducibilidad | Gravedad | Estado | Acción |
 |---|---|---|---|---|---|

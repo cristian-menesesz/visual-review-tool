@@ -3,7 +3,7 @@
 ## Proceso automatizado
 
 - **Comando local:** `npm run verify` ejecuta, en orden, la comprobación de tipos del servidor y del web, las 32 pruebas con cobertura (falla por debajo de 60 %) y la compilación del web.
-- **Integración continua:** `.github/workflows/ci.yml` ejecuta `npm ci` y `npm run verify` en cada `push` y `pull_request`, sobre Ubuntu con Node 24, y publica el informe de cobertura como artefacto. El flujo se ejecutó en GitHub Actions: la ejecución [49958083669](https://github.com/cristian-menesesz/visual-review-tool/actions/runs/49958083669) (commit `74a076e`) terminó con éxito en 46 s y publicó el informe de cobertura como artefacto. El commit siguiente solo cambia documentos y vuelve a ejecutar el flujo.
+- **Integración continua:** `.github/workflows/ci.yml` ejecuta `npm ci` y `npm run verify` en cada `push` y `pull_request`, sobre Ubuntu con Node 24, y publica el informe de cobertura como artefacto. El flujo se ejecutó en GitHub Actions: la ejecución [49959126605](https://github.com/cristian-menesesz/visual-review-tool/actions/runs/49959126605) (commit `005e07e`) terminó con éxito en 46 s y publicó el informe de cobertura como artefacto. El commit siguiente solo cambia documentos.
 - **Configuración sin secretos:** no se requiere ninguna variable de entorno.
 
 ## Ejecución registrada
@@ -14,7 +14,7 @@
 
 ## Versión candidata
 
-Etiqueta git `v1.0-rc1`. Se ejecuta en entorno controlado con `npm install` y `npm run dev` (ver `README.md`). El repositorio es privado y está en GitHub (ver `codigo_o_enlace_repositorio.txt`).
+Etiqueta git `v1.0-rc1`. Se ejecuta en entorno controlado con `npm install` y `npm run dev` (ver `README.md`). El repositorio está en GitHub (ver `codigo_o_enlace_repositorio.txt`).
 
 ## Fallo controlado y recuperación
 
