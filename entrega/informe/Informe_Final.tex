@@ -224,9 +224,9 @@ Completo: el ciclo de revisión, las pruebas, la cobertura, la automatización l
 
 \begin{itemize}
 \item \textbf{Modelo:} Claude Sonnet 5.5 (Anthropic), mediante Claude Code.
-\item \textbf{Generación del texto:} el modelo generó las pruebas, las correcciones, la capa de estilos y los documentos de este expediente. Cada parte se pidió con un objetivo definido y se revisó personalmente antes de usarla.
-\item \textbf{Consultor externo:} el modelo se usó para contrastar el expediente con el enunciado y detectar requisitos sin cubrir, como la prueba de fallo, la comprobación de seguridad negativa y el alcance justificado de la cobertura.
-\item \textbf{Verificación personal:} las cifras del informe se compararon con la salida ejecutada de \code{npm run verify}, y los criterios, con el enunciado.
+\item \textbf{Generación del código y del texto:} buena parte del código y de los documentos se generó con el modelo de forma guiada e intencionada: cada bloque se pidió con un objetivo definido y se revisó personalmente antes de usarlo. Las decisiones de alcance, diseño y pruebas son del autor.
+\item \textbf{Consultor externo:} el modelo también se usó para contrastar el trabajo con el enunciado y señalar requisitos por cubrir.
+\item \textbf{Verificación personal:} las cifras y los textos se contrastaron con la salida ejecutada de \code{npm run verify}, y los criterios, con el enunciado.
 \end{itemize}
 
 \newpage
