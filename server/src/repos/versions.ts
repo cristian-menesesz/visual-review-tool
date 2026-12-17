@@ -37,3 +37,34 @@ export const insertVersion = (itemId: any, number: any, kind: any, file: any, di
 
 export const markTextPending = (id: any) =>
   run("UPDATE versions SET text_state = 'pending' WHERE id = ?", id);
+
+export const listOf = (itemId: any) =>
+  all('SELECT * FROM versions WHERE item_id = ? ORDER BY number', itemId);
+
+export const numberAtRound = (itemId: any, roundNumber: any) =>
+  one('SELECT number FROM versions WHERE item_id = ? AND round_number <= ? ORDER BY number DESC LIMIT 1', itemId, roundNumber);
+
+export const previousOriginalNumber = (itemId: any, number: any) =>
+  one('SELECT number FROM versions WHERE item_id = ? AND number < ? AND id NOT IN (SELECT version_id FROM final_files) ORDER BY number DESC LIMIT 1', itemId, number);
+
+export const creatorLangOf = (versionId: any) =>
+  one(`SELECT cc.lang FROM versions v JOIN items i ON i.id = v.item_id JOIN reviews r ON r.id = i.review_id
+     LEFT JOIN creator_channels cc ON cc.creator_id = r.creator_id WHERE v.id = ?`, versionId);
+
+export const nextPendingText = () =>
+  one("SELECT * FROM versions WHERE text_state = 'pending' ORDER BY id LIMIT 1");
+
+export const markTextDone = (id: any) =>
+  run("UPDATE versions SET text_state = 'done' WHERE id = ?", id);
+
+export const markTextFailed = (id: any) =>
+  run("UPDATE versions SET text_state = 'failed' WHERE id = ?", id);
+
+export const nextPendingTiles = () =>
+  one("SELECT * FROM versions WHERE kind = 'image' AND display_file IS NOT NULL AND tiles_state = 'pending' ORDER BY id LIMIT 1");
+
+export const markTilesDone = (base: any, id: any) =>
+  run("UPDATE versions SET tiles_state = 'done', tiles_base = ? WHERE id = ?", base, id);
+
+export const markTilesFailed = (id: any) =>
+  run("UPDATE versions SET tiles_state = 'failed' WHERE id = ?", id);

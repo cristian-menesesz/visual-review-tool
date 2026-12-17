@@ -6,6 +6,7 @@ export * as dateRequests from './dateRequests.js';
 export * as decisions from './decisions.js';
 export * as graces from './graces.js';
 export * as items from './items.js';
+export * as outbox from './outbox.js';
 export * as notifications from './notifications.js';
 export * as purge from './purge.js';
 export * as reviewers from './reviewers.js';

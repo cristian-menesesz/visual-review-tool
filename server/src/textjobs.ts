@@ -7,13 +7,11 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { FILES_DIR, one, run } from './db.js';
+import * as repo from './repos/index.js';
 
 let busy = false;
 const ocrLangs = (versionId: number) => {
-  const lang = one(
-    `SELECT cc.lang FROM versions v JOIN items i ON i.id = v.item_id JOIN reviews r ON r.id = i.review_id
-     LEFT JOIN creator_channels cc ON cc.creator_id = r.creator_id WHERE v.id = ?`, versionId,
-  )?.lang as string | undefined;
+  const lang = repo.versions.creatorLangOf(versionId)?.lang as string | undefined;
   const all = ['en', 'es', 'pt', 'fr', 'de', 'it'];
   return lang && all.includes(lang) ? [lang, ...all.filter((l) => l !== lang)] : all;
 };
@@ -23,7 +21,7 @@ export async function runTextJobs() {
   busy = true;
   try {
     for (;;) {
-      const v = one("SELECT * FROM versions WHERE text_state = 'pending' ORDER BY id LIMIT 1");
+      const v = repo.versions.nextPendingText();
       if (!v) break;
       try {
         const pages: Record<string, any[]> = {};
@@ -40,10 +38,10 @@ export async function runTextJobs() {
           }
         }
         await writeFile(path.join(FILES_DIR, `${v.file}.words.json`), JSON.stringify({ pages }));
-        run("UPDATE versions SET text_state = 'done' WHERE id = ?", v.id);
+        repo.versions.markTextDone(v.id);
       } catch (e: any) {
         console.error('[text] recognition failed', v.id, e?.message ?? e);
-        run("UPDATE versions SET text_state = 'failed' WHERE id = ?", v.id);
+        repo.versions.markTextFailed(v.id);
       }
     }
   } finally { busy = false; }
@@ -75,7 +73,7 @@ export async function runTileJobs() {
   try {
     const sharp = (await import('sharp')).default;
     for (;;) {
-      const v = one("SELECT * FROM versions WHERE kind = 'image' AND display_file IS NOT NULL AND tiles_state = 'pending' ORDER BY id LIMIT 1");
+      const v = repo.versions.nextPendingTiles();
       if (!v) break;
       try {
         const base = `tiles/${v.file.replace(/\.[^.]+$/, '')}`;
@@ -84,10 +82,10 @@ export async function runTileJobs() {
           .toFormat(v.has_alpha ? 'png' : 'jpeg', v.has_alpha ? {} : { quality: 88 })
           .tile({ size: 512, overlap: 0, layout: 'dz' })
           .toFile(path.join(FILES_DIR, `${base}.dz`));
-        run("UPDATE versions SET tiles_state = 'done', tiles_base = ? WHERE id = ?", base, v.id);
+        repo.versions.markTilesDone(base, v.id);
       } catch (e: any) {
         console.error('[tiles] failed', v.id, e?.message ?? e);
-        run("UPDATE versions SET tiles_state = 'failed' WHERE id = ?", v.id);
+        repo.versions.markTilesFailed(v.id);
       }
     }
   } finally { tiling = false; }

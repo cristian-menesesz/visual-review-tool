@@ -1,4 +1,4 @@
-import { insert, now, one } from '../db.js';
+import { all, insert, now, one } from '../db.js';
 
 /** Repositorio de decisiones sobre un ítem en una ronda: aprobar, aprobar con arreglos, pedir cambios o reabrir. */
 
@@ -18,3 +18,9 @@ export const latestWithAuthor = (itemId: any) =>
 
 export const latestUpTo = (itemId: any, roundNumber: any) =>
   one("SELECT * FROM decisions WHERE item_id = ? AND round_number <= ? AND decision != 'none' ORDER BY id DESC LIMIT 1", itemId, roundNumber);
+
+export const listWithAuthors = (itemId: any) =>
+  all('SELECT d.*, r.name reviewer_name FROM decisions d LEFT JOIN reviewers r ON r.id = d.reviewer_id WHERE item_id = ? ORDER BY d.id', itemId);
+
+export const historyOf = (itemId: any) =>
+  all(`SELECT d.*, r.name FROM decisions d LEFT JOIN reviewers r ON r.id = d.reviewer_id WHERE d.item_id = ? ORDER BY d.id`, itemId);

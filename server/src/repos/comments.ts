@@ -130,3 +130,29 @@ export const countDoneOfReview = (reviewId: any) =>
 export const sendable = (reviewerId: number, automatic: boolean, itemId?: number) =>
   all<Row>(`SELECT c.* FROM comments c WHERE c.reviewer_id = ? AND c.state IN ${automatic ? "('saved','draft')" : "('saved')"} ${itemId ? 'AND c.item_id = ?' : ''}`,
     ...(itemId ? [reviewerId, itemId] : [reviewerId]));
+
+export const countUnsentOf = (reviewerId: any) =>
+  one("SELECT COUNT(*) n FROM comments WHERE reviewer_id = ? AND state IN ('saved','draft')", reviewerId);
+
+export const listOfItem = (itemId: any) =>
+  all('SELECT * FROM comments WHERE item_id = ? ORDER BY COALESCE(number, 1e9), id', itemId);
+
+export const lastDoneMark = (commentId: any) =>
+  one("SELECT id, event, round_number FROM comment_events WHERE comment_id = ? AND event LIKE 'marked done%' ORDER BY id DESC LIMIT 1", commentId);
+
+export const lastResponseBefore = (commentId: any, markId: any) =>
+  one(`SELECT event FROM comment_events WHERE comment_id = ? AND id < ? AND event IN ('not yet','preferred the earlier version','confirmed fixed','carried over','no response: still open','undid done')
+     ORDER BY id DESC LIMIT 1`, commentId, markId);
+
+export const eventsOf = (commentId: any) =>
+  all('SELECT e.at, e.actor, e.event, e.round_number, t.name via_name FROM comment_events e LEFT JOIN agent_tokens t ON t.id = e.via_token_id WHERE e.comment_id = ? ORDER BY e.id', commentId);
+
+export const countOpenAnyItemOfReview = (reviewId: any) =>
+  one(`SELECT COUNT(*) n FROM comments c JOIN items i ON i.id = c.item_id WHERE i.review_id = ? AND c.state = 'sent' AND c.status IN ('open','not_yet','preferred_earlier','fix_list')`, reviewId);
+
+export const needingCrop = () =>
+  all(`SELECT * FROM comments WHERE state IN ('saved','sent') AND general = 0 AND crop_file IS NULL AND box_json IS NOT NULL
+       AND marks_json != '[]' ORDER BY id LIMIT 50`);
+
+export const setCrop = (file: any, id: any) =>
+  run('UPDATE comments SET crop_file = ? WHERE id = ? AND crop_file IS NULL', file, id);

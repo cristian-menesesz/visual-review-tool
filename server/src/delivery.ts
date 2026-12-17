@@ -12,6 +12,7 @@ import path from 'node:path';
 import nodemailer, { type Transporter } from 'nodemailer';
 import { DATA_DIR, all, insert, now, one, run } from './db.js';
 import { creatorLang, joinList, Lang, langOr, reviewerLang, T, tr } from './i18n.js';
+import * as repo from './repos/index.js';
 
 /* ---------- Types ---------- */
 
@@ -76,17 +77,17 @@ export function verifyUnsubscribe(tokenStr: string): number | null {
   const want = Buffer.from(sign(`unsub:${id}`));
   const got = Buffer.from(m[2]);
   if (want.length !== got.length || !timingSafeEqual(want, got)) return null;
-  return one('SELECT id FROM reviewers WHERE id = ?', id) ? id : null;
+  return repo.reviewers.idOf(id) ? id : null;
 }
 export const unsubscribeUrl = (reviewerId: number) => `${publicUrl()}/u/${unsubscribeToken(reviewerId)}`;
 
 /** Turn messages off for a reviewer: pending messages to them are dropped; in-app keeps working. */
 export function unsubscribe(reviewerId: number) {
-  run('UPDATE reviewers SET unsubscribed_at = COALESCE(unsubscribed_at, ?) WHERE id = ?', now(), reviewerId);
-  run(`UPDATE outbox SET status = 'skipped', error = 'unsubscribed' WHERE recipient_kind = 'reviewer' AND recipient_id = ? AND status IN ('pending','waiting_cap')`, reviewerId);
+  repo.reviewers.unsubscribe(now(), reviewerId);
+  repo.outbox.skipPendingOfReviewer(reviewerId);
 }
 export function resubscribe(reviewerId: number) {
-  run('UPDATE reviewers SET unsubscribed_at = NULL WHERE id = ?', reviewerId);
+  repo.reviewers.resubscribe(reviewerId);
 }
 
 /* ---------- Phone helpers ---------- */
@@ -287,7 +288,7 @@ export type CreatorChannels = {
 const DEFAULT_CHANNELS: CreatorChannels = { main: 'email', backup: null, slack_webhook: null, discord_webhook: null, whatsapp: null, lang: null };
 
 export function getCreatorChannels(creatorId: number): CreatorChannels {
-  const r = one('SELECT * FROM creator_channels WHERE creator_id = ?', creatorId);
+  const r = repo.accounts.channelsOf(creatorId);
   if (!r) return { ...DEFAULT_CHANNELS };
   return {
     main: (CHANNELS.includes(r.main) ? r.main : 'email') as Channel,
@@ -314,12 +315,7 @@ export function setCreatorChannels(creatorId: number, patch: Partial<CreatorChan
     next.whatsapp = normalizePhone(next.whatsapp);
     if (next.whatsapp.length < 7) throw new Error(T('Enter a valid phone number for WhatsApp'));
   }
-  run(
-    `INSERT INTO creator_channels (creator_id, main, backup, slack_webhook, discord_webhook, whatsapp, lang, updated_at) VALUES (?,?,?,?,?,?,?,?)
-     ON CONFLICT(creator_id) DO UPDATE SET main=excluded.main, backup=excluded.backup, slack_webhook=excluded.slack_webhook,
-       discord_webhook=excluded.discord_webhook, whatsapp=excluded.whatsapp, lang=excluded.lang, updated_at=excluded.updated_at`,
-    creatorId, next.main, next.backup, next.slack_webhook, next.discord_webhook, next.whatsapp, next.lang, now(),
-  );
+  repo.accounts.saveChannels(creatorId, next.main, next.backup, next.slack_webhook, next.discord_webhook, next.whatsapp, next.lang, now());
   return next;
 }
 
@@ -328,7 +324,7 @@ export function setCreatorChannels(creatorId: number, patch: Partial<CreatorChan
 type Route = { channel: Channel; to: string | null };
 
 function creatorRoutes(creatorId: number): Route[] {
-  const c = one('SELECT email FROM creators WHERE id = ?', creatorId);
+  const c = repo.accounts.emailOf(creatorId);
   const s = getCreatorChannels(creatorId);
   const addr = (ch: Channel): string | null =>
     ch === 'email' ? c?.email ?? null : ch === 'slack' ? s.slack_webhook : ch === 'discord' ? s.discord_webhook : s.whatsapp;
@@ -351,7 +347,7 @@ function reviewerRoutes(r: Record<string, any>): Route[] {
 function routesFor(row: Record<string, any>): Route[] {
   if (row.recipient_kind === 'creator') return creatorRoutes(row.recipient_id);
   if (row.recipient_kind === 'reviewer') {
-    const r = one('SELECT * FROM reviewers WHERE id = ?', row.recipient_id);
+    const r = repo.reviewers.findReviewer(row.recipient_id);
     return r ? reviewerRoutes(r) : [];
   }
   return [{ channel: (row.channel as Channel) ?? 'email', to: row.to_addr }];
@@ -373,28 +369,23 @@ export function enqueue(opts: { reviewId: number | null; to: Recipient; subject?
   const lang = opts.to.kind === 'reviewer' ? reviewerLang(opts.to.id) : creatorLang(opts.to.id);
   let prefix = '';
   if (opts.reviewId != null) {
-    const rv = one('SELECT r.title, c.name FROM reviews r JOIN creators c ON c.id = r.creator_id WHERE r.id = ?', opts.reviewId);
+    const rv = repo.reviews.titleAndCreatorName(opts.reviewId);
     if (rv) prefix = `${rv.name}: ${rv.title}`;
   }
   let subject = opts.subject?.trim() || prefix || tr(lang, 'Review');
   if (prefix && !subject.startsWith(prefix)) subject = `${prefix} · ${subject}`;
   let routes: Route[];
   if (opts.to.kind === 'reviewer') {
-    const r = one('SELECT * FROM reviewers WHERE id = ?', opts.to.id);
+    const r = repo.reviewers.findReviewer(opts.to.id);
     if (!r) return 'no_recipient';
     if (r.unsubscribed_at) return 'unsubscribed';
     routes = reviewerRoutes(r);
   } else {
-    if (!one('SELECT id FROM creators WHERE id = ?', opts.to.id)) return 'no_recipient';
+    if (!repo.accounts.idOf(opts.to.id)) return 'no_recipient';
     routes = creatorRoutes(opts.to.id);
   }
   const t = now();
-  insert(
-    `INSERT INTO outbox (channel, to_addr, subject, body, status, created_at, review_id, recipient_kind, recipient_id, link, main_channel, backup_channel, next_attempt_at, lang)
-     VALUES (?,?,?,?, 'pending', ?,?,?,?,?,?,?,?,?)`,
-    routes[0]?.channel ?? 'email', routes[0]?.to ?? '', subject, opts.body, t, opts.reviewId, opts.to.kind, opts.to.id,
-    opts.link ?? null, routes[0]?.channel ?? null, routes[1]?.channel ?? null, t, lang,
-  );
+  repo.outbox.enqueueNotification(routes[0]?.channel ?? 'email', routes[0]?.to ?? '', subject, opts.body, t, opts.reviewId, opts.to.kind, opts.to.id, opts.link ?? null, routes[0]?.channel ?? null, routes[1]?.channel ?? null, t, lang);
   kick();
   return 'queued';
 }
@@ -402,10 +393,7 @@ export function enqueue(opts: { reviewId: number | null; to: Recipient; subject?
 /** Queue a plain email to a raw address (e.g. the sign-in link). Not tied to a review; still counts against the cap. `lang`: the language subject and body are written in. */
 export function enqueueEmail(to: string, subject: string, body: string, link?: string, lang?: Lang) {
   const t = now();
-  insert(
-    `INSERT INTO outbox (channel, to_addr, subject, body, status, created_at, link, main_channel, next_attempt_at, lang) VALUES ('email',?,?,?, 'pending', ?,?, 'email', ?, ?)`,
-    to, subject, body, t, link ?? null, t, lang ?? null,
-  );
+  repo.outbox.enqueueEmail(to, subject, body, t, link ?? null, t, lang ?? null);
   kick();
 }
 
@@ -420,17 +408,12 @@ const CAP_WARNING = T('Monthly email limit reached');
 function warnCap(row: Record<string, any>) {
   let creatorId: number | null = null;
   if (row.recipient_kind === 'creator') creatorId = row.recipient_id;
-  else if (row.review_id != null) creatorId = one('SELECT creator_id FROM reviews WHERE id = ?', row.review_id)?.creator_id ?? null;
-  const targets = creatorId != null ? [creatorId] : all('SELECT id FROM creators').map((c) => c.id as number);
+  else if (row.review_id != null) creatorId = repo.reviews.creatorIdOf(row.review_id)?.creator_id ?? null;
+  const targets = creatorId != null ? [creatorId] : repo.accounts.allIds().map((c) => c.id as number);
   for (const id of targets) {
     const lang = creatorLang(id);
-    if (one(`SELECT id FROM notifications WHERE recipient_kind = 'creator' AND recipient_id = ? AND (text LIKE ? OR text LIKE ?) AND created_at >= ?`,
-      id, `${CAP_WARNING}%`, `${tr(lang, CAP_WARNING)}%`, monthStart())) continue;
-    insert(
-      'INSERT INTO notifications (review_id, recipient_kind, recipient_id, text, link, sends_message, created_at, kind) VALUES (?,?,?,?,?,0,?,\'delivery\')',
-      null, 'creator', id,
-      tr(lang, 'Monthly email limit reached ({n}). Emails will wait until next month; WhatsApp, Slack and Discord keep working.', { n: emailMonthlyCap() }), null, now(),
-    );
+    if (repo.notifications.findCapWarning(id, `${CAP_WARNING}%`, `${tr(lang, CAP_WARNING)}%`, monthStart())) continue;
+    repo.notifications.insertDeliveryNotice(null, 'creator', id, tr(lang, 'Monthly email limit reached ({n}). Emails will wait until next month; WhatsApp, Slack and Discord keep working.', { n: emailMonthlyCap() }), null, now());
   }
 }
 
@@ -469,16 +452,16 @@ export function processOutbox(): Promise<number> {
 async function processDue(): Promise<number> {
   const t = now();
   // Rows held by the cap go back to the queue once there is room (new month or a raised cap).
-  if (!capReached()) run(`UPDATE outbox SET status = 'pending', next_attempt_at = ? WHERE status = 'waiting_cap'`, t);
-  const rows = all(`SELECT * FROM outbox WHERE status = 'pending' AND COALESCE(next_attempt_at, 0) <= ? ORDER BY id LIMIT 50`, t);
+  if (!capReached()) repo.outbox.releaseWaitingCap(t);
+  const rows = repo.outbox.duePending(t);
   let n = 0;
   for (const row of rows) {
-    if (run(`UPDATE outbox SET status = 'sending', attempted_at = ? WHERE id = ? AND status = 'pending'`, now(), row.id).changes !== 1) continue;
+    if (repo.outbox.markSending(now(), row.id).changes !== 1) continue;
     try {
       await deliver(row);
     } catch (e: any) {
       console.error('[delivery] row', row.id, e);
-      run(`UPDATE outbox SET status = 'pending', error = ?, next_attempt_at = ? WHERE id = ?`, String(e?.message ?? e), now() + 60_000, row.id);
+      repo.outbox.retryLater(String(e?.message ?? e), now() + 60_000, row.id);
     }
     n++;
   }
@@ -487,9 +470,9 @@ async function processDue(): Promise<number> {
 
 async function deliver(row: Record<string, any>) {
   if (row.recipient_kind === 'reviewer') {
-    const r = one('SELECT unsubscribed_at FROM reviewers WHERE id = ?', row.recipient_id);
+    const r = repo.reviewers.unsubscribedAtOf(row.recipient_id);
     if (!r || r.unsubscribed_at) {
-      run(`UPDATE outbox SET status = 'skipped', error = 'unsubscribed' WHERE id = ?`, row.id);
+      repo.outbox.skipUnsubscribed(row.id);
       return;
     }
   }
@@ -500,18 +483,14 @@ async function deliver(row: Record<string, any>) {
     if (route.channel === 'email' && capReached()) {
       // Email is capped: hold the message until next month (no point trying further routes in email order).
       warnCap(row);
-      run(`UPDATE outbox SET status = 'waiting_cap', attempts = ?, main_error = ?, error = ? WHERE id = ?`,
-        attempts, errors[0]?.error ?? null, 'Monthly email limit reached', row.id);
+      repo.outbox.markWaitingCap(attempts, errors[0]?.error ?? null, 'Monthly email limit reached', row.id);
       return;
     }
     const res: SendResult = route.to
       ? await adapters[route.channel].send(buildMessage(row, route.to))
       : { ok: false, error: `${CHANNEL_LABEL[route.channel]} is not connected` };
     if (res.ok) {
-      run(
-        `UPDATE outbox SET status = 'delivered', used_channel = ?, to_addr = ?, delivered_at = ?, attempts = ?, main_error = ?, error = ? WHERE id = ?`,
-        route.channel, route.to, now(), attempts, errors[0]?.error ?? null, res.info ?? null, row.id,
-      );
+      repo.outbox.markDelivered(route.channel, route.to, now(), attempts, errors[0]?.error ?? null, res.info ?? null, row.id);
       if (row.recipient_kind === null || row.recipient_kind === undefined || process.env.DELIVERY_LOG === '1')
         console.log(`[delivery:${route.channel}] → ${route.to} (${res.info ?? 'ok'})`);
       return;
@@ -521,27 +500,20 @@ async function deliver(row: Record<string, any>) {
   const anyTransient = errors.some((e) => e.transient);
   const errText = errors.map((e) => `${CHANNEL_LABEL[e.channel]}: ${e.error}`).join(' | ') || 'No channel available';
   if (anyTransient && attempts < MAX_ATTEMPTS) {
-    run(`UPDATE outbox SET status = 'pending', attempts = ?, main_error = ?, error = ?, next_attempt_at = ? WHERE id = ?`,
-      attempts, errors[0]?.error ?? null, errText, now() + BACKOFF_MS[Math.min(attempts - 1, BACKOFF_MS.length - 1)], row.id);
+    repo.outbox.scheduleRetry(attempts, errors[0]?.error ?? null, errText, now() + BACKOFF_MS[Math.min(attempts - 1, BACKOFF_MS.length - 1)], row.id);
     return;
   }
-  run(`UPDATE outbox SET status = 'failed', attempts = ?, main_error = ?, error = ? WHERE id = ?`, attempts, errors[0]?.error ?? null, errText, row.id);
+  repo.outbox.markFailed(attempts, errors[0]?.error ?? null, errText, row.id);
   console.warn(`[delivery] outbox #${row.id} failed: ${errText}`);
   if (row.recipient_kind === 'reviewer') alertCreatorOfFailure(row, errors.map((e) => e.channel));
   else if (row.recipient_kind === 'creator') {
     const lang = creatorLang(row.recipient_id);
-    insert(
-      'INSERT INTO notifications (review_id, recipient_kind, recipient_id, text, link, sends_message, created_at, kind) VALUES (?,?,?,?,?,0,?,\'delivery\')',
-      row.review_id ?? null, 'creator', row.recipient_id,
-      tr(lang, "We couldn't reach you on {channels}. Check your notification settings.", { channels: joinList(lang, errors.map((e) => channelName(e.channel, lang)), 'or') }), null, now(),
-    );
+    repo.notifications.insertDeliveryNotice(row.review_id ?? null, 'creator', row.recipient_id, tr(lang, "We couldn't reach you on {channels}. Check your notification settings.", { channels: joinList(lang, errors.map((e) => channelName(e.channel, lang)), 'or') }), null, now());
   }
 }
 
 function alertCreatorOfFailure(row: Record<string, any>, channels: Channel[]) {
-  const rv = one(
-    `SELECT rv.name AS reviewer, r.id AS review_id, r.title, c.id AS creator_id, c.name AS creator
-     FROM reviewers rv JOIN reviews r ON r.id = rv.review_id JOIN creators c ON c.id = r.creator_id WHERE rv.id = ?`, row.recipient_id);
+  const rv = repo.reviewers.contextForFailure(row.recipient_id);
   if (!rv) return;
   const lang = creatorLang(rv.creator_id);
   const text = channels.length
@@ -549,12 +521,8 @@ function alertCreatorOfFailure(row: Record<string, any>, channels: Channel[]) {
     : tr(lang, 'Messages to {name} failed. Send them the link yourself.', { name: rv.reviewer });
   const link = `${publicUrl()}/reviews/${rv.review_id}`;
   // One alert per reviewer per 24 h, so a burst of failures doesn't flood the creator.
-  if (one(`SELECT id FROM notifications WHERE recipient_kind = 'creator' AND recipient_id = ? AND text = ? AND created_at >= ?`,
-    rv.creator_id, text, now() - 24 * 3600_000)) return;
-  insert(
-    'INSERT INTO notifications (review_id, recipient_kind, recipient_id, text, link, sends_message, created_at, kind) VALUES (?,?,?,?,?,1,?,\'delivery_failed\')',
-    rv.review_id, 'creator', rv.creator_id, text, link, now(),
-  );
+  if (repo.notifications.findRecentText(rv.creator_id, text, now() - 24 * 3600_000)) return;
+  repo.notifications.insertFailureNotice(rv.review_id, 'creator', rv.creator_id, text, link, now());
   enqueue({ reviewId: rv.review_id, to: { kind: 'creator', id: rv.creator_id }, body: `${rv.creator} · '${rv.title}': ${text}`, link });
 }
 
@@ -562,14 +530,11 @@ function alertCreatorOfFailure(row: Record<string, any>, channels: Channel[]) {
 
 /** How the last message reached a reviewer, in the creator's language (only the creator sees it). */
 export function deliveryStatus(reviewerId: number): { text: string; at: number } | null {
-  const r = one('SELECT rv.unsubscribed_at, v.creator_id FROM reviewers rv JOIN reviews v ON v.id = rv.review_id WHERE rv.id = ?', reviewerId);
+  const r = repo.reviewers.unsubscribedAndCreator(reviewerId);
   if (!r) return null;
   const lang = creatorLang(r.creator_id);
   if (r.unsubscribed_at) return { text: tr(lang, 'Notifications off: send them the link yourself'), at: r.unsubscribed_at };
-  const row = one(
-    `SELECT * FROM outbox WHERE recipient_kind = 'reviewer' AND recipient_id = ? AND status IN ('pending','sending','delivered','failed','waiting_cap') ORDER BY id DESC LIMIT 1`,
-    reviewerId,
-  );
+  const row = repo.outbox.latestOfReviewer(reviewerId);
   if (!row) return null;
   const L = (c: string | null) => channelName(c, lang);
   const at = row.delivered_at ?? row.attempted_at ?? row.created_at;
@@ -597,7 +562,7 @@ export function deliveryStatus(reviewerId: number): { text: string; at: number }
 /** Sends "Connected" through one of the creator's channels right now (used when they connect it). Recorded in the outbox. */
 export async function testChannel(creatorId: number, channel: Channel): Promise<SendResult> {
   if (!CHANNELS.includes(channel)) return { ok: false, error: T('Unknown channel') };
-  const c = one('SELECT email, name FROM creators WHERE id = ?', creatorId);
+  const c = repo.accounts.emailAndNameOf(creatorId);
   if (!c) return { ok: false, error: T('Unknown creator') };
   const s = getCreatorChannels(creatorId);
   const to = channel === 'email' ? c.email : channel === 'slack' ? s.slack_webhook : channel === 'discord' ? s.discord_webhook : s.whatsapp;
@@ -605,17 +570,13 @@ export async function testChannel(creatorId: number, channel: Channel): Promise<
   const body = tr(lang, "Connected: you'll get review messages here.");
   const subject = tr(lang, 'Connected');
   const t = now();
-  const id = insert(
-    `INSERT INTO outbox (channel, to_addr, subject, body, status, created_at, recipient_kind, recipient_id, main_channel, attempted_at, attempts, lang)
-     VALUES (?,?,?,?, 'sending', ?, 'creator', ?, ?, ?, 1, ?)`,
-    channel, to ?? '', subject, body, t, creatorId, channel, t, lang,
-  );
+  const id = repo.outbox.insertCreatorSend(channel, to ?? '', subject, body, t, creatorId, channel, t, lang);
   let res: SendResult;
   if (!to) res = { ok: false, error: `${CHANNEL_LABEL[channel]} is not connected` };
   else if (channel === 'email' && capReached()) res = { ok: false, error: 'Monthly email limit reached' };
   else res = await adapters[channel].send({ to, subject, text: body, bodyText: body, lang });
-  if (res.ok) run(`UPDATE outbox SET status = 'delivered', used_channel = ?, delivered_at = ?, error = ? WHERE id = ?`, channel, now(), res.info ?? null, id);
-  else run(`UPDATE outbox SET status = 'failed', error = ?, main_error = ? WHERE id = ?`, res.error, res.error, id);
+  if (res.ok) repo.outbox.markSentDirect(channel, now(), res.info ?? null, id);
+  else repo.outbox.markDirectFailed(res.error, res.error, id);
   return res.ok ? res : { ok: false, error: res.error };
 }
 
@@ -633,7 +594,7 @@ function kick() {
 export function startDelivery(intervalMs = 3_000): () => void {
   if (!timer) {
     // Rows left in 'sending' by a crash go back to the queue.
-    run(`UPDATE outbox SET status = 'pending' WHERE status = 'sending'`);
+    repo.outbox.resetSending();
     timer = setInterval(() => { processOutbox().catch((e) => console.error('[delivery]', e)); }, intervalMs);
     timer.unref?.();
     if (whatsappEnabled()) startWhatsApp().catch((e) => console.error('[whatsapp]', e));
@@ -670,7 +631,7 @@ export function unsubscribePage(tokenStr: string, fallback: Lang = 'en'): { stat
   const id = verifyUnsubscribe(tokenStr);
   if (!id) return invalidPage(fallback);
   const lang = reviewerLang(id);
-  const r = one(`SELECT rv.unsubscribed_at, r.title, c.name FROM reviewers rv JOIN reviews r ON r.id = rv.review_id JOIN creators c ON c.id = r.creator_id WHERE rv.id = ?`, id)!;
+  const r = repo.reviewers.unsubscribedWithContext(id)!;
   const vars = { name: r.name, title: r.title };
   if (r.unsubscribed_at)
     return { status: 200, html: page(lang, th(lang, 'Messages off'), `<h1>${th(lang, 'Messages are off')}</h1><p>${th(lang, "You won't get messages about {name}'s '{title}'. Your review link keeps working.", vars)}</p>`) };

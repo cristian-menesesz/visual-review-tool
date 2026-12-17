@@ -1,4 +1,4 @@
-import { insert, now, one, run } from '../db.js';
+import { all, insert, now, one, run } from '../db.js';
 
 /**
  * Repositorio de cuentas: creadoras, sesiones y códigos de ingreso.
@@ -34,3 +34,29 @@ export const setTimeZone = (table: 'creators' | 'reviewers', id: number, tz: str
 
 export const creatorOfReview = (reviewId: any) =>
   one('SELECT c.* FROM creators c JOIN reviews r ON r.creator_id = c.id WHERE r.id = ?', reviewId);
+
+export const findPublic = (id: any) =>
+  one('SELECT id, name, email FROM creators WHERE id = ?', id);
+
+export const timeZoneOf = (id: any) =>
+  one('SELECT tz FROM creators WHERE id = ?', id);
+
+export const channelsOf = (creatorId: any) =>
+  one('SELECT * FROM creator_channels WHERE creator_id = ?', creatorId);
+
+export const saveChannels = (creatorId: any, main: any, backup: any, slackWebhook: any, discordWebhook: any, whatsapp: any, lang: any, updatedAt: any) =>
+  run(`INSERT INTO creator_channels (creator_id, main, backup, slack_webhook, discord_webhook, whatsapp, lang, updated_at) VALUES (?,?,?,?,?,?,?,?)
+     ON CONFLICT(creator_id) DO UPDATE SET main=excluded.main, backup=excluded.backup, slack_webhook=excluded.slack_webhook,
+       discord_webhook=excluded.discord_webhook, whatsapp=excluded.whatsapp, lang=excluded.lang, updated_at=excluded.updated_at`, creatorId, main, backup, slackWebhook, discordWebhook, whatsapp, lang, updatedAt);
+
+export const emailOf = (id: any) =>
+  one('SELECT email FROM creators WHERE id = ?', id);
+
+export const idOf = (id: any) =>
+  one('SELECT id FROM creators WHERE id = ?', id);
+
+export const allIds = () =>
+  all('SELECT id FROM creators');
+
+export const emailAndNameOf = (id: any) =>
+  one('SELECT email, name FROM creators WHERE id = ?', id);

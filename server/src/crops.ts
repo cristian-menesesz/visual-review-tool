@@ -8,6 +8,7 @@ import { writeFile } from 'node:fs/promises';
 import { all, FILES_DIR, one, run, token } from './db.js';
 import { Box, cutImageCrop, paddedBox } from './files.js';
 import { renderPage } from './render.js';
+import * as repo from './repos/index.js';
 
 /** A PDF crop: the padded box (same padding as images), rendered sharp (~1600 px on its longest side, see render.ts). */
 export async function cutPdfCrop(version: any, page: number, box: Box): Promise<string> {
@@ -30,16 +31,13 @@ export async function ensureCrops() {
   if (busy) return;
   busy = true;
   try {
-    const rows = all(
-      `SELECT * FROM comments WHERE state IN ('saved','sent') AND general = 0 AND crop_file IS NULL AND box_json IS NOT NULL
-       AND marks_json != '[]' ORDER BY id LIMIT 50`,
-    ).filter((c) => !failed.has(c.id));
+    const rows = repo.comments.needingCrop().filter((c) => !failed.has(c.id));
     for (const c of rows) {
-      const v = one('SELECT * FROM versions WHERE id = ?', c.version_id);
+      const v = repo.versions.find(c.version_id);
       if (!v) { failed.add(c.id); continue; }
       try {
         const file = await cutCrop(v, c.page, JSON.parse(c.box_json));
-        run('UPDATE comments SET crop_file = ? WHERE id = ? AND crop_file IS NULL', file, c.id);
+        repo.comments.setCrop(file, c.id);
       } catch (e) {
         failed.add(c.id);
         console.error('[crops] failed for comment', c.id, e);

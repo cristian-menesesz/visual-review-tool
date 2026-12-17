@@ -2,6 +2,7 @@ import PDFDocument from 'pdfkit';
 import { all, one } from './db.js';
 import { creatorOf, getReview, labelDecision } from './service.js';
 import { creatorLang, creatorTz, T, tr } from './i18n.js';
+import * as repo from './repos/index.js';
 
 const STATES: Record<string, string> = { active: T('Active'), completed: T('Completed'), archived: T('Archived'), draft: T('Draft') };
 
@@ -27,7 +28,7 @@ export function signoffPdf(reviewId: number): Promise<Buffer> {
   const creator = creatorOf(reviewId);
   const lang = creatorLang(creator.id);
   const fmt = fmtFor(lang, creatorTz(creator.id));
-  const items = all('SELECT * FROM items WHERE review_id = ? ORDER BY position, id', reviewId);
+  const items = repo.items.allOf(reviewId);
   const doc = new PDFDocument({ size: 'A4', margin: 50, info: { Title: tr(lang, '{title}: sign-off record', { title: review.title }), Author: creator.name } });
   const chunks: Buffer[] = [];
   doc.on('data', (c: Buffer) => chunks.push(c));
@@ -50,14 +51,12 @@ export function signoffPdf(reviewId: number): Promise<Buffer> {
   header();
 
   for (const item of items) {
-    const decisions = all(
-      `SELECT d.*, r.name FROM decisions d LEFT JOIN reviewers r ON r.id = d.reviewer_id WHERE d.item_id = ? ORDER BY d.id`, item.id,
-    );
-    const finals = all('SELECT f.*, v.number FROM final_files f JOIN versions v ON v.id = f.version_id WHERE f.item_id = ? ORDER BY f.id', item.id);
+    const decisions = repo.decisions.historyOf(item.id);
+    const finals = repo.items.finalFilesOf(item.id);
     const rows: string[][] = [];
     for (const d of decisions) {
       // The version that was under review in that round.
-      const v = one('SELECT number FROM versions WHERE item_id = ? AND round_number <= ? ORDER BY number DESC LIMIT 1', item.id, d.round_number);
+      const v = repo.versions.numberAtRound(item.id, d.round_number);
       const label = d.decision === 'reopened'
         ? (d.reason ? tr(lang, 'Reopened: {reason}', { reason: d.reason }) : tr(lang, 'Reopened'))
         : labelDecision(d.decision, lang);
@@ -68,7 +67,7 @@ export function signoffPdf(reviewId: number): Promise<Buffer> {
       ]);
     }
     for (const f of finals) {
-      const prev = one('SELECT number FROM versions WHERE item_id = ? AND number < ? AND id NOT IN (SELECT version_id FROM final_files) ORDER BY number DESC LIMIT 1', item.id, f.number);
+      const prev = repo.versions.previousOriginalNumber(item.id, f.number);
       rows.push([item.title, tr(lang, 'v{prev} > final v{v}', { prev: prev?.number ?? '?', v: f.number }), tr(lang, 'Final file uploaded'), creator.name, fmt(f.created_at)]);
     }
     if (!rows.length) rows.push([item.title, '', tr(lang, 'No decision yet'), '', '']);

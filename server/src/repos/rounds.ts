@@ -60,3 +60,15 @@ export const manualSendsSince = (reviewerId: any, roundId: any, since: any) =>
 
 export const reopenWithGrace = (until: any, id: any) =>
   run("UPDATE rounds SET state = 'open', grace_until = ?, closed_at = NULL WHERE id = ?", until, id);
+
+export const listOf = (reviewId: any) =>
+  all('SELECT * FROM rounds WHERE review_id = ? ORDER BY number', reviewId);
+
+export const sendsOf = (reviewerId: any, roundId: any) =>
+  all('SELECT * FROM reviewer_sends WHERE reviewer_id = ? AND round_id = ? ORDER BY id', reviewerId, roundId);
+
+export const countSenders = (roundId: any) =>
+  one('SELECT COUNT(DISTINCT reviewer_id) n FROM reviewer_sends WHERE round_id = ?', roundId);
+
+export const stateOf = (reviewId: any, roundNumber: any) =>
+  one('SELECT state FROM rounds WHERE review_id = ? AND number = ?', reviewId, roundNumber);

@@ -63,3 +63,38 @@ export const nameOf = (id: any) =>
 
 export const tokenOf = (id: any) =>
   one('SELECT token FROM reviewers WHERE id = ?', id);
+
+export const listOf = (reviewId: any) =>
+  all('SELECT * FROM reviewers WHERE review_id = ? ORDER BY position', reviewId);
+
+export const linkOpens = (reviewerId: any) =>
+  all('SELECT at, device FROM link_opens WHERE reviewer_id = ? ORDER BY id DESC LIMIT 500', reviewerId);
+
+export const viewersOf = (itemId: any, versionId: any) =>
+  all(`SELECT r.name FROM item_views w JOIN reviewers r ON r.id = w.reviewer_id
+           WHERE w.item_id = ? AND w.version_id = ? AND r.removed_at IS NULL ORDER BY r.position`, itemId, versionId);
+
+export const idOf = (id: any) =>
+  one('SELECT id FROM reviewers WHERE id = ?', id);
+
+export const unsubscribe = (at: any, id: any) =>
+  run('UPDATE reviewers SET unsubscribed_at = COALESCE(unsubscribed_at, ?) WHERE id = ?', at, id);
+
+export const resubscribe = (id: any) =>
+  run('UPDATE reviewers SET unsubscribed_at = NULL WHERE id = ?', id);
+
+export const unsubscribedAtOf = (id: any) =>
+  one('SELECT unsubscribed_at FROM reviewers WHERE id = ?', id);
+
+export const contextForFailure = (id: any) =>
+  one(`SELECT rv.name AS reviewer, r.id AS review_id, r.title, c.id AS creator_id, c.name AS creator
+     FROM reviewers rv JOIN reviews r ON r.id = rv.review_id JOIN creators c ON c.id = r.creator_id WHERE rv.id = ?`, id);
+
+export const unsubscribedAndCreator = (id: any) =>
+  one('SELECT rv.unsubscribed_at, v.creator_id FROM reviewers rv JOIN reviews v ON v.id = rv.review_id WHERE rv.id = ?', id);
+
+export const unsubscribedWithContext = (id: any) =>
+  one(`SELECT rv.unsubscribed_at, r.title, c.name FROM reviewers rv JOIN reviews r ON r.id = rv.review_id JOIN creators c ON c.id = r.creator_id WHERE rv.id = ?`, id);
+
+export const langOf = (id: any) =>
+  one('SELECT lang FROM reviewers WHERE id = ?', id);

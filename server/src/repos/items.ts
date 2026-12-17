@@ -29,3 +29,15 @@ export const lastNumber = (itemId: any) =>
 
 export const setLastNumber = (lastNumber: any, itemId: any) =>
   run('UPDATE items SET last_number = ? WHERE id = ?', lastNumber, itemId);
+
+export const latestFinalFile = (itemId: any) =>
+  one('SELECT f.*, v.number FROM final_files f JOIN versions v ON v.id = f.version_id WHERE f.item_id = ? ORDER BY f.id DESC LIMIT 1', itemId);
+
+export const countRowOf = (reviewId: any) =>
+  one('SELECT COUNT(*) n FROM items WHERE review_id = ? AND removed_at IS NULL', reviewId);
+
+export const allOf = (reviewId: any) =>
+  all('SELECT * FROM items WHERE review_id = ? ORDER BY position, id', reviewId);
+
+export const finalFilesOf = (itemId: any) =>
+  all('SELECT f.*, v.number FROM final_files f JOIN versions v ON v.id = f.version_id WHERE f.item_id = ? ORDER BY f.id', itemId);

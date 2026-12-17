@@ -67,3 +67,12 @@ export const storageByReview = (creatorId: any) =>
 /** Revisiones borradas cuyo período de recuperación ya terminó. */
 export const purgeable = (before: number) =>
   all<Row>("SELECT * FROM reviews WHERE state = 'deleted' AND purged_at IS NULL AND deleted_at <= ?", before);
+
+export const listOfCreator = (creatorId: any, excludedState: any) =>
+  all('SELECT * FROM reviews WHERE creator_id = ? AND state != ? ORDER BY updated_at DESC', creatorId, excludedState);
+
+export const titleAndCreatorName = (reviewId: any) =>
+  one('SELECT r.title, c.name FROM reviews r JOIN creators c ON c.id = r.creator_id WHERE r.id = ?', reviewId);
+
+export const creatorIdOf = (id: any) =>
+  one('SELECT creator_id FROM reviews WHERE id = ?', id);

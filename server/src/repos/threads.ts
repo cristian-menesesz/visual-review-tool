@@ -53,3 +53,6 @@ export const countOpenOfReview = (reviewId: any) =>
 
 export const openQuestionOf = (commentId: any) =>
   one('SELECT * FROM questions WHERE comment_id = ? AND cleared_at IS NULL ORDER BY id DESC LIMIT 1', commentId);
+
+export const repliesOf = (commentId: any) =>
+  all('SELECT p.*, r.name reviewer_name, t.name via_name FROM replies p LEFT JOIN reviewers r ON r.id = p.reviewer_id LEFT JOIN agent_tokens t ON t.id = p.via_token_id WHERE comment_id = ? ORDER BY p.id', commentId);
