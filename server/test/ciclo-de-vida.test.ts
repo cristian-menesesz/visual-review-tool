@@ -23,7 +23,7 @@ async function withComment(title: string) {
 }
 
 describe('Hilos de conversación', () => {
-  // I-03 · RF-05
+  // I-03 · RF-03
   it('I-03 la creadora responde, pide una respuesta y la persona revisora la contesta', async () => {
     const { commentId, pedro, approver } = await withComment('Hilos');
     const ask = await cr('POST', `/api/comments/${commentId}/replies`, { text: '¿Qué color exacto?', ask: { targetKind: 'reviewer', targetReviewerId: 2 } });

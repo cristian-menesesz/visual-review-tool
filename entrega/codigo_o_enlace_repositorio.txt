@@ -1,0 +1,7 @@
+Repositorio: git local en la carpeta ProyectoFinal/ (sin servidor remoto).
+Versión entregada: etiqueta v1.0-rc1
+Para ver el commit de la etiqueta: git rev-parse v1.0-rc1
+Para publicarlo: añadir un remoto autorizado y subir la rama y la etiqueta:
+  git remote add origin <URL>
+  git push origin main v1.0-rc1
+Antes de entregar, reemplazar esta nota por la URL del repositorio y asegurar acceso de lectura para el docente.

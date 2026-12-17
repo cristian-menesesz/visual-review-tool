@@ -20,7 +20,7 @@ async function newVersion(itemId: number) {
 }
 
 describe('Segunda ronda: del comentario a la versión corregida', () => {
-  // A-01 · aceptación del flujo con excepción/alternativa: la persona aprobadora omite un cambio y la creadora corrige el resto
+  // A-02 · RF-04: aceptación del flujo con alternativa: la persona aprobadora omite un cambio y la creadora corrige el resto
   it('A-02 ronda 1 con cambios → comentario hecho → versión 2 → ronda 2 donde la autora confirma la corrección', async () => {
     const { id, itemIds, review } = await sentReview(app, cookie, 'Dos rondas');
     const [approver, pedro] = review.reviewers.map(tokenOf);

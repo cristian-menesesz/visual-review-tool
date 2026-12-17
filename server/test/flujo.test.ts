@@ -11,7 +11,7 @@ const reviewerCall = (token: string, method: 'GET' | 'POST' | 'PUT', path: strin
 
 describe('Flujo principal: enviar revisión, comentar y decidir', () => {
   // I-01 · RF-01, RF-02, RF-03, RF-04: recorrido completo con base de datos real
-  it('I-01 la creadora envía; la persona revisora marca y comenta; la aprobadora decide y cierra la ronda', async () => {
+  it('A-01 · I-01 la creadora envía; la persona revisora marca y comenta; la aprobadora decide y cierra la ronda', async () => {
     const { id, itemIds, send, review } = await sentReview(app, cookie);
     expect(send.statusCode).toBe(200);
     expect(review.reviewers.map((r: any) => r.role)).toEqual(['approver', 'reviewer']);
@@ -51,7 +51,7 @@ describe('Flujo principal: enviar revisión, comentar y decidir', () => {
     expect(after.rounds?.at?.(-1)?.state ?? after.round?.state).toBe('closed');
   });
 
-  // I-02 · RF-02: lo guardado persiste y la creadora solo ve sus propias revisiones
+  // I-02 · RF-01: lo guardado persiste y la creadora solo ve sus propias revisiones
   it('I-02 la lista de revisiones de la creadora incluye la revisión enviada y no la de otra persona', async () => {
     const other = await signIn(app, 'otra@example.test', 'Otra Creadora');
     const mine = (await app.inject({ method: 'GET', url: '/api/reviews', headers: { cookie } })).json();

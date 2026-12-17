@@ -1,63 +1,79 @@
-# Visual Review Tool
+# Visual Review Tool: MVP de revisión visual
 
-Implements `blueprint-extended.md` (v6). The reasons behind decisions are in `decision-log.md`.
+Herramienta para que una persona creativa comparta trabajos visuales mediante un enlace personal y reciba comentarios marcados directamente sobre la imagen. La persona revisora no necesita cuenta. La descripción completa del producto está en [docs/producto.md](docs/producto.md).
 
-## Run
+- **Versión entregada:** etiqueta git `v1.0-rc1`.
+- **Alcance del MVP:** ver [entrega/requisitos_y_planificacion/alcance-y-backlog.md](entrega/requisitos_y_planificacion/alcance-y-backlog.md).
+- **Expediente técnico:** carpeta [entrega/](entrega/).
 
-```
+## Requisitos
+
+- Node.js 24 o superior (usa `node:sqlite`, incluido en Node).
+- npm 10 o superior. No hace falta Docker ni base de datos externa.
+- Sistema probado: Windows 11. El flujo de CI corre en Ubuntu.
+
+## Puesta en marcha
+
+```powershell
 npm install
 npm run dev
 ```
 
-- Web: http://localhost:5173 · API: http://localhost:3001
-- Sign in with any email. In development the sign-in link is shown on screen and printed to the API console.
-- Data lives in `data/` (SQLite database, files, downloaded open-source models). Delete that folder to start fresh.
-- First use downloads the open-source models into `data/models/`: Whisper small (~250 MB, speech to text) and Tesseract language data (~17 MB, text recognition). Nothing is sent to paid services.
+- Web: http://localhost:5173
+- API: http://localhost:3001
+- Los datos se guardan en `data/` (base SQLite y archivos subidos). Borrar esa carpeta deja el sistema vacío.
 
-## Configuration (environment variables, all optional)
+### Variables de entorno
 
-| Variable | Use |
+Todas son opcionales y ninguna es un secreto. Sin ellas, el sistema funciona en modo desarrollo: los correos se escriben como archivos `.eml` en `data/mail/` y el enlace de ingreso aparece en pantalla.
+
+| Variable | Uso |
 |---|---|
-| `PUBLIC_URL` | Base URL used in links inside messages (default `http://localhost:5173`) |
-| `SMTP_URL`, or `SMTP_HOST` / `SMTP_PORT` / `SMTP_USER` / `SMTP_PASS`, plus `MAIL_FROM` | Real email delivery. Without them, emails are written as `.eml` files to `data/mail/` |
-| `EMAIL_MONTHLY_CAP` | Monthly email allowance (default 3000). When reached, messages wait and the creator is warned |
-| `WHATSAPP_ENABLED=1` | Turns on the self-hosted WhatsApp sender (pairing QR printed in the console; session in `data/whatsapp/`). Every WhatsApp reviewer has a backup email that takes over on failure |
-| `APP_SECRET` | Signs unsubscribe links (a random one is kept in `data/secret` otherwise) |
-| `STORAGE_QUOTA_BYTES` | Storage per creator (default 2 GB; the real value is an open decision) |
-| `WHISPER_MODEL`, `WHISPER_DTYPE` | Speech model (default `onnx-community/whisper-small`, q8) |
+| `PORT` | Puerto de la API (3001 por defecto) |
+| `DATA_DIR` | Carpeta de datos (`data/` por defecto) |
+| `PUBLIC_URL` | Base de los enlaces dentro de los mensajes |
+| `SMTP_URL`, `MAIL_FROM` | Entrega real de correo (opcional) |
 
-## Stack
+### Datos de prueba ficticios
 
-| Part | Choice | Why |
-|---|---|---|
-| Server | Node 24 + Fastify + TypeScript (run with tsx) | One language end to end, fast, free |
-| Database | SQLite through Node's built-in `node:sqlite` | No native build or Docker; swap to Postgres later if needed |
-| Files | Local disk (`data/files`), originals untouched | S3-compatible storage later |
-| Images | sharp: validation, display copies, CMYK→sRGB, full-resolution crops, deep-zoom tiles | |
-| PDFs | pdf.js in the browser (sharp viewport rendering, text layer) and on the server with @napi-rs/canvas (crops, agent images, scanned-page OCR) | |
-| Speech to text | Whisper via transformers.js (ONNX, on our server) | Open source, no paid API |
-| Text recognition | Tesseract via tesseract.js | Open source |
-| Messages | nodemailer (any SMTP), Baileys (self-hosted WhatsApp), Slack/Discord incoming webhooks | Free allowances only |
-| Sign-off record | PDFKit | |
-| Agent access | MCP server (`/mcp`, Streamable HTTP) with named access tokens | |
-| Web | React 19 + Vite + perfect-freehand for strokes | |
-| Languages | English, Spanish, Portuguese, French, German, Italian (interface, messages, errors) | |
+Con la API en marcha, este comando crea una creadora de prueba, una revisión con dos afiches ficticios y dos revisores, y muestra sus enlaces:
 
-## Built
+```powershell
+node scripts/seed-demo.mjs
+```
 
-- **Creator:** email sign-in; home sorted by what needs you; draft setup with per-file upload errors, reviewers (name + one contact; WhatsApp with backup email; optional message language), the Approver chip, pre-filled due date, preview as a reviewer, confirmed send.
-- **Reviewer links:** Hand / Pen / Box / Arrow / Highlighter (snaps to words in the PDF text layer or recognized text, magnifier, falls back to an area), touch rules (150 ms second finger, inert edge, stylus-only), marks grouped per comment with chips and handles, undo/redo, tool lock, keyboard map, server-side draft autosave, Save / Save & start new / Discard with Undo, general comments, nearby-comment suggestion, phone bottom sheet with three heights.
-- **Voice:** tap to record, 5-minute clips that roll over at 4:50, consent once per link, clips kept on the device until uploaded, transcription on our server (transcript editable before sending), audio deleted 12 months after completion.
-- **Sharpness:** marks redrawn from points; PDFs re-rendered at the current zoom; huge images load deep-zoom tiles; crisp pixels beyond 100%.
-- **Sending, visibility, threads:** saved vs sent, send summary, sending more later, "No changes from me"; co-reviewers see saved comments live; People layers and earlier marks; questions with held delivery, grouped messages and one combined reminder; skip/undo; reply drafts.
-- **Decisions and lifecycle:** decisions with subtitles, approve-all, the lock at the due date, more time (grace), asking to move a date, reopening approved items, small-fixes path with final file, round records, completion; "Check changes" queue in round 2+.
-- **Compare:** Flip (hold button / key O), Slider, Overlay, Side by side, version picker, shape rules.
-- **Notifications:** in-app panels for everyone; email / WhatsApp / Slack / Discord with backup channel, delivery status, unsubscribe, monthly cap; messages in the recipient's language and time zone.
-- **Creator tools:** list ↔ canvas linking, filters, mark done with note, reviewers tab (status, opens, delivery, new link, roles, remove keep/discard), add items any time, archive / delete with 30-day restore, sign-off PDF, storage quota, account deletion, settings (channels, language, agent tokens).
-- **Agent (MCP):** read tools (reviews, items, images clean or annotated, comments with crops, regions) and write tools (reply, mark addressed, follow-up round, create review); actions tagged "via {token}" for the creator only.
+### Comprobación de salud
 
-## Not built / open
+```powershell
+curl http://localhost:3001/api/me
+```
 
-- Open decisions in the blueprint: storage quota value, crop padding values, color palette, email sending service.
-- Speech in Portuguese, French, German and Italian is supported by the model but was only verified with English and Spanish test voices.
-- Reviewers inside a creator's Slack/Discord workspace (the creator's own channels work).
+Responde `401` con `{"error":"Sign in to continue"}`: la API está activa y exige sesión.
+
+## Pruebas, cobertura y verificación completa
+
+```powershell
+npm test            # 32 pruebas
+npm run test:cov    # pruebas + cobertura (falla por debajo de 60 %)
+npm run verify      # tipos + pruebas + cobertura + compilación del web
+```
+
+Cada prueba crea su propia base de datos en una carpeta temporal y la descarta. No depende de datos reales. El informe de cobertura queda en `server/coverage/` y la ejecución de referencia, en [entrega/pruebas_y_cobertura/evidencias/](entrega/pruebas_y_cobertura/evidencias/).
+
+## Flujo principal para comprobar a mano
+
+1. Abrir `http://localhost:5173/login`, escribir un nombre y un correo, y abrir el enlace que aparece en pantalla.
+2. Crear una revisión, subir imágenes, añadir dos revisores y enviarla.
+3. Abrir el enlace personal del primer revisor, dibujar una marca, escribir el comentario, guardarlo y enviarlo.
+4. Abrir el enlace de la persona aprobadora, decidir cada ítem y cerrar la ronda.
+5. Excepción: abrir `http://localhost:5173/r/enlace-inventado`. La página responde «This link doesn't work» y no revela ninguna revisión.
+
+## Estructura
+
+| Carpeta | Contenido |
+|---|---|
+| `server/` | API (Fastify, SQLite) y pruebas en `server/test/` |
+| `web/` | Interfaz React con el diseño «B» |
+| `scripts/` | Datos de prueba |
+| `_design-b/` | Prototipo de diseño usado como referencia visual |
+| `entrega/` | Expediente técnico |
