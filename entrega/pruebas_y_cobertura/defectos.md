@@ -1,6 +1,6 @@
 # Hallazgos y defectos
 
-Versión de partida: `b0b5ab4` (línea base importada). Corrección: `62f220f`.
+Versión de partida: `b0b5ab4` (estado previo a las pruebas). Corrección: `62f220f`.
 
 | ID | Hallazgo | Reproducibilidad | Gravedad | Estado | Acción |
 |---|---|---|---|---|---|

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { IconX } from '../components/Icons';
 import { Link } from 'react-router-dom';
 import { api, upload } from '../api';
 import { Stage } from '../canvas/Stage';
@@ -557,7 +558,7 @@ function NewVersionModal({ data, close, reload }: { data: any; close: () => void
               {open.map((it: any) => <option key={it.id} value={it.id}>{t('Replaces "{title}"', { title: it.title })}</option>)}
               <option value="new">{t('New item')}</option>
             </select>
-            <button className="btn ghost sm" onClick={() => setFiles(files.filter((_, j) => j !== i))}>✕</button>
+            <button className="btn ghost sm" onClick={() => setFiles(files.filter((_, j) => j !== i))}>{<IconX />}</button>
           </div>
         ))}
         <div className="field"><label>{t('Feedback due')}</label>

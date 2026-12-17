@@ -9,7 +9,7 @@ export function ItemIndex({ items, selected, onSelect, badge, collapsed, tabs }:
   items: any[]; selected: number; onSelect: (id: number, page?: number) => void;
   badge?: (item: any) => { count?: number; decision?: string; seen?: boolean };
   collapsed?: boolean;
-  /** Design B: items as pill tabs (small thumbnail + title) for the top bar, instead of the left rail. */
+  /** Items as pill tabs (small thumbnail + title) for the top bar, instead of the left rail. */
   tabs?: boolean;
 }) {
   if (tabs) {

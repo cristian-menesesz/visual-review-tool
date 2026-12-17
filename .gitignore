@@ -4,7 +4,6 @@ dist/
 *.log
 .playwright-mcp/
 server/coverage/
-_design-b/node_modules/
 entrega/informe/*.aux
 entrega/informe/*.log
 entrega/informe/*.out

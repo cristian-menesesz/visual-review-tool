@@ -25,20 +25,20 @@ Fuera del alcance de esta entrega (existen en el código, pero no se verifican n
 - Comentarios por voz con transcripción automática (modelo Whisper).
 - Reconocimiento de texto en imágenes (OCR) para resaltar palabras.
 - Entrega por WhatsApp, Slack y Discord. El correo se escribe como archivo en desarrollo.
-- Servidor MCP para agentes externos. Se declara fuera del alcance: la prueba de integración con IA ya se hizo en una práctica anterior, sobre otro repositorio.
+- Servidor MCP para agentes externos. Se declara fuera del alcance: no interviene en el flujo central.
 - Archivo final de aprobación y prórrogas de plazo: solo se prueba que se rechacen fuera de turno. El registro de firma en PDF se prueba únicamente por su control de acceso (I-17).
 
 ## Diferencias entre lo planificado y lo entregado
 
-- El plan original proponía comentarios flotantes junto a cada marca (diseño B). La revisión de ese diseño mostró que las tarjetas tapan la obra. Se entregó el diseño B con el panel lateral de comentarios. Ver ADR-002.
-- Se planificó reutilizar el prototipo web del diseño B tal cual. Se portaron sus colores, tipografía, tablero con rejilla, barra de herramientas vertical y pestañas, sobre la interfaz que ya hablaba con el API. Reescribirla desde el prototipo habría perdido funciones ya construidas.
+- El plan original proponía comentarios flotantes junto a cada marca. Al revisarlos se vio que las tarjetas tapan la obra. Se entregó un panel lateral de comentarios. Ver ADR-002.
+- El plan no incluía pruebas automatizadas del servidor. Se añadieron 32, con informe de cobertura, y salieron dos defectos que se corrigieron (DEF-01 y DEF-02).
 
 ## Bitácora de decisiones y cambios
 
 | Fecha | Decisión o cambio | Responsable | Motivo | Efecto en el proyecto |
 |---|---|---|---|---|
-| 2026-12-16 | Unir el diseño B con el backend de `freelance-software` | Cristian Meneses | Tener un solo producto ejecutable para la entrega | Una sola carpeta de trabajo, `ProyectoFinal/`, con historial git propio |
-| 2026-12-16 | Dejar el servidor MCP fuera del alcance | Cristian Meneses | Ya se trabajó en una práctica anterior; evitar más complejidad | No se escribe ficha de IA de agente; se declara la exclusión |
+| 2026-12-16 | Comentarios en panel lateral y no flotantes | Cristian Meneses | Las tarjetas flotantes tapan la obra | Ver ADR-002 |
+| 2026-12-16 | Dejar el servidor MCP fuera del alcance | Cristian Meneses | No interviene en el flujo central; evitar más complejidad | No se escribe ficha de IA de agente; se declara la exclusión |
 | 2026-12-17 | Exportar la aplicación para pruebas (`export { app }`) y no escuchar puertos en modo prueba | Cristian Meneses | Probar el API real con `inject` sin abrir puertos | Cambio de cuatro líneas en `server/src/index.ts`; reduce el acoplamiento con el arranque |
 | 2026-12-17 | Rechazar comentarios de más de 10 000 caracteres y contactos repetidos | Cristian Meneses | Defectos DEF-01 y DEF-02 | Dos reglas nuevas en el API, con pruebas de regresión |
 

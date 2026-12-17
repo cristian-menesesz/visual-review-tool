@@ -73,7 +73,6 @@ Cada prueba crea su propia base de datos en una carpeta temporal y la descarta. 
 | Carpeta | Contenido |
 |---|---|
 | `server/` | API (Fastify, SQLite) y pruebas en `server/test/` |
-| `web/` | Interfaz React con el diseño «B» |
+| `web/` | Interfaz React (sistema visual «mesa de luz») |
 | `scripts/` | Datos de prueba |
-| `_design-b/` | Prototipo de diseño usado como referencia visual |
 | `entrega/` | Expediente técnico |

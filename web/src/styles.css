@@ -351,9 +351,9 @@ input, textarea, select { font: inherit; color: inherit; }
 
 
 /* =====================================================================
-   Direction B, "Light table" (design/direction-b-light-table.md).
+   Sistema visual "mesa de luz": tokens, tablero con rejilla, barra vertical y pestañas.
    Layered over the base rules: same class names, new tokens and layout.
-   Tokens come from design/tokens-b.json. Decision: ADR-002.
+   Decisión de comentarios en panel lateral: ADR-002.
    ===================================================================== */
 :root {
   --bg: #eceae5; --panel: #f6f5f2; --canvas: #eceae5;

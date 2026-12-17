@@ -1,4 +1,5 @@
 import { ReviewerForm, LANG_NAMES } from '../components/ReviewerForm';
+import { IconX } from '../components/Icons';
 import { DeleteReviewModal, TzNote } from './CreatorWorkspace';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -88,7 +89,7 @@ export function DraftSetup({ data, reload }: { data: any; reload: () => void }) 
                     <div className="meta">
                       <span className="grow" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={v.originalName}>{it.title}</span>
                       {v.kind === 'pdf' && <span className="muted">{tn(v.pageCount, '{n} page', '{n} pages')}</span>}
-                      <button className="btn ghost sm" onClick={() => api.del(`/api/items/${it.id}`).then(reload)} aria-label={t('Remove')}>✕</button>
+                      <button className="btn ghost sm" onClick={() => api.del(`/api/items/${it.id}`).then(reload)} aria-label={t('Remove')}>{<IconX />}</button>
                     </div>
                     {v.cmyk && <div className="small muted" style={{ padding: '0 8px 6px' }}>{t('Print colors: on-screen colors are approximate')}</div>}
                   </div>
@@ -110,7 +111,7 @@ export function DraftSetup({ data, reload }: { data: any; reload: () => void }) 
               </button>
               <div className="row">
                 <button className="btn ghost sm" onClick={() => copy(r.link)}>{t('Copy link')}</button>
-                <button className="btn ghost sm" aria-label={t('Remove')} onClick={() => api.del(`/api/reviewers/${r.id}`).then(reload)}>✕</button>
+                <button className="btn ghost sm" aria-label={t('Remove')} onClick={() => api.del(`/api/reviewers/${r.id}`).then(reload)}>{<IconX />}</button>
               </div>
             </div>
           ))}

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { IconX } from './Icons';
 import { ApiError } from '../api';
 import { toast } from './ui';
 import { t } from '../i18n';
@@ -233,7 +234,7 @@ export function ClipRow({ clip, editable, onEdit, onDelete, uploadState }: {
           ? <textarea className="textarea" style={{ minHeight: 40 }} value={text} onChange={(e) => setText(e.target.value)} onBlur={() => text !== (clip.transcript ?? '') && onEdit(text)} />
           : <span style={{ whiteSpace: 'pre-wrap' }}>{clip.transcript}</span>)}
       </div>
-      {onDelete && <button className="iconbtn sm" aria-label={t('Delete recording')} onClick={onDelete}>✕</button>}
+      {onDelete && <button className="iconbtn sm" aria-label={t('Delete recording')} onClick={onDelete}>{<IconX />}</button>}
     </div>
   );
 }
@@ -257,7 +258,7 @@ export function InAppVoiceHelp({ onClose }: { onClose?: () => void }) {
       <div className="row" style={{ flexWrap: 'wrap' }}>
         <button className="btn sm" onClick={copy}>{t('Copy link to open in Chrome/Safari')}</button>
         {android && <a className="btn sm" href={intent}>{t('Open in Chrome')}</a>}
-        {onClose && <button className="btn sm ghost" onClick={onClose} aria-label={t('Close')}>✕</button>}
+        {onClose && <button className="btn sm ghost" onClick={onClose} aria-label={t('Close')}>{<IconX />}</button>}
       </div>
     </div>
   );

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { IconFit, IconMinus, IconPlus } from '../components/Icons';
 import { MarkShape } from './MarkShapes';
 import { renderPdf, renderPdfFit } from './pdf';
 import { Box, Mark, pageSize, StageComment, Tool, unionBox, Version } from './types';
@@ -529,9 +530,10 @@ export function Stage(props: StageProps) {
       {loupe && <Loupe at={loupe} host={ref} />}
       <div className="version-label">{props.holdVersion ? t('v{n} (holding)', { n: props.holdVersion.number }) : props.compare?.mode === 'overlay' ? t('v{a} over v{b}', { a: version.number, b: props.compare.other.number }) : props.label}</div>
       <div className="zoom-ctl no-stage">
-        <button onClick={() => zoomAt(1 / 1.4, size.w / 2, size.h / 2)} aria-label={t('Zoom out')}>−</button>
+        <button onClick={() => zoomAt(1 / 1.4, size.w / 2, size.h / 2)} aria-label={t('Zoom out')}><IconMinus /></button>
         <button className="pct" onClick={fit} title={t('Fit')}>{Math.round(view.s * 100)}%</button>
-        <button onClick={() => zoomAt(1.4, size.w / 2, size.h / 2)} aria-label={t('Zoom in')}>+</button>
+        <button onClick={() => zoomAt(1.4, size.w / 2, size.h / 2)} aria-label={t('Zoom in')}><IconPlus /></button>
+        <button onClick={fit} aria-label={t('Fit')} title={t('Fit')}><IconFit /></button>
       </div>
       {props.children}
     </div>

@@ -10,6 +10,7 @@ import { HoldButton, ItemIndex, PageControl, PeopleLegend, sameAsBefore, stageCo
 import { clockTime, colorFor, commentText, decisionLabel, fixListOf, fromLocalInput, nameList, plural, relative, setCreatorTz, shortTime, toLocalInput, when } from '../format';
 import { browserLang, isLang, LANG_NAMES, LANGS, setLang, t, tn, useLang } from '../i18n';
 import { DatesArea } from '../components/dates';
+import { IconArrow, IconBell, IconBox, IconCaret, IconHand, IconHighlight, IconLock, IconMic, IconPen, IconPin, IconRedo, IconUndo, IconX } from '../components/Icons';
 import { ClipRow, fmtClock, inAppBrowser, InAppVoiceHelp, queueClip, useClipUploads, useRecorder, UploadState } from '../components/voice';
 
 type Composer = {
@@ -17,12 +18,12 @@ type Composer = {
   undo: Mark[][]; redo: Mark[][]; pendingDecision?: string;
 };
 
-const TOOLS: { id: Tool; key: string; label: () => string; icon: string }[] = [
-  { id: 'hand', key: 'H', label: () => t('Hand (move)'), icon: '✋' },
-  { id: 'pen', key: 'P', label: () => t('Pen'), icon: '✎' },
-  { id: 'box', key: 'B', label: () => t('Box'), icon: '▢' },
-  { id: 'arrow', key: 'A', label: () => t('Arrow'), icon: '↗' },
-  { id: 'highlight', key: 'T', label: () => t('Highlighter (text)'), icon: '🖍' },
+const TOOLS: { id: Tool; key: string; label: () => string; Icon: () => React.ReactElement }[] = [
+  { id: 'hand', key: 'H', label: () => t('Hand (move)'), Icon: IconHand },
+  { id: 'pen', key: 'P', label: () => t('Pen'), Icon: IconPen },
+  { id: 'box', key: 'B', label: () => t('Box'), Icon: IconBox },
+  { id: 'arrow', key: 'A', label: () => t('Arrow'), Icon: IconArrow },
+  { id: 'highlight', key: 'T', label: () => t('Highlighter (text)'), Icon: IconHighlight },
 ];
 
 /* ---------- Language: a switch remembered for this link, else the creator's choice for this reviewer, else the browser ---------- */
@@ -65,7 +66,7 @@ function UpdatesButton({ notifications, base, reload, compact }: { notifications
     <div className="updates" ref={ref}>
       <button className="btn sm ghost" onClick={toggle} aria-expanded={open} title={t('Updates')}
         aria-label={unread ? tn(unread, 'Updates, {n} unread', 'Updates, {n} unread') : t('Updates')}>
-        <span aria-hidden>🔔</span>{!compact && t('Updates')}{unread > 0 && <span className="count">{unread}</span>}
+        <span aria-hidden className="ico"><IconBell /></span>{!compact && t('Updates')}{unread > 0 && <span className="count">{unread}</span>}
       </button>
       {open && (
         <div className="updates-panel">
@@ -97,7 +98,7 @@ function useBannerNotes(token: string, notifications: any[], max = 2) {
   return notes.map((n) => (
     <div key={n.id} className={`banner info ${max === 1 ? 'one-line' : ''}`} onClick={(e) => (e.currentTarget as HTMLElement).classList.toggle('one-line')}>
       <span className="grow">{n.text}</span>
-      <button className="btn sm ghost" aria-label={t('Dismiss')} onClick={() => setClosed((c) => new Set(c).add(n.id))}>✕</button>
+      <button className="btn sm ghost" aria-label={t('Dismiss')} onClick={() => setClosed((c) => new Set(c).add(n.id))}>{<IconX />}</button>
     </div>
   ));
 }
@@ -705,7 +706,7 @@ function ReviewWorkspace({ data, base, token, reload, uploads, onNotMe }: { data
   return (
     <div className="workspace">
       <div className="topbar">
-        <button ref={menuBtnRef} className="namebtn" onClick={() => setMenu(!menu)}><Avatar name={me.name} color={myColor} />{phone ? '' : me.name}{isApprover && !phone ? ` · ${t('Approver')}` : ''} ▾</button>
+        <button ref={menuBtnRef} className="namebtn" onClick={() => setMenu(!menu)}><Avatar name={me.name} color={myColor} />{phone ? '' : me.name}{isApprover && !phone ? ` · ${t('Approver')}` : ''}</button>
         {menu && (
           <div className="menu" ref={menuRef}>
             <b>{me.name}{isApprover ? ` · ${t('Approver')}` : ''}</b>
@@ -779,7 +780,7 @@ function ReviewWorkspace({ data, base, token, reload, uploads, onNotMe }: { data
             <div className="stage-notes no-stage">
               {sameAsBefore(item, round.number) && <div className="stage-note">{t('Same as before (no new file)')}</div>}
               {fixListOf(item).length > 0 && <div className="stage-note">{t('Fix list ({n})', { n: fixListOf(item).length })} · {fixListOf(item).map((c: any) => `#${c.number} ${c.status === 'done' ? '☑' : '☐'}`).join('  ')}</div>}
-              {!item.inRound && <div className="stage-note">🔒 {t('Approved · read-only')}{isApprover && <> · <button className="link" onClick={() => setReopen(item)}>{t('Reopen…')}</button></>}</div>}
+              {!item.inRound && <div className="stage-note"><IconLock /> {t('Approved · read-only')}{isApprover && <> · <button className="link" onClick={() => setReopen(item)}>{t('Reopen…')}</button></>}</div>}
               {version.hasAlpha && <button className="btn sm stage-note" onClick={() => setChecker(!checker)}>{checker ? t('Neutral background') : t('Checkerboard')}</button>}
               {version.cmyk && <div className="stage-note">{t('Print colors: on-screen colors are approximate')}</div>}
             </div>
@@ -792,14 +793,14 @@ function ReviewWorkspace({ data, base, token, reload, uploads, onNotMe }: { data
             {TOOLS.map((tl) => (
               <button key={tl.id} className={`iconbtn ${tool === tl.id ? 'on' : ''}`} title={`${tl.label()} (${tl.key})`} aria-label={tl.label()}
                 disabled={tl.id !== 'hand' && !writable} onClick={() => setTool(tl.id)}>
-                <span style={{ fontSize: 18 }}>{tl.icon}</span>{locked && tool === tl.id && tl.id !== 'hand' && <span className="badge">🔒</span>}
+                <tl.Icon />
               </button>
             ))}
             <button className={`iconbtn ${locked ? 'on' : ''}`} title={t('Keep the tool selected after saving')} aria-label={t('Tool lock')}
-              onClick={() => { const n = !locked; setLocked(n); localStorage.setItem(lockKey, n ? '1' : '0'); }}>{locked ? '🔒' : '🔓'}</button>
+              onClick={() => { const n = !locked; setLocked(n); localStorage.setItem(lockKey, n ? '1' : '0'); }}><IconPin on={locked} /></button>
             <span className="sep" />
-            <button className="iconbtn" title={t('Undo (Ctrl+Z)')} aria-label={t('Undo')} disabled={!composer?.marks.length && !composer?.redo.length} onClick={undo}>↶</button>
-            <button className="iconbtn" title={t('Redo (Shift+Ctrl+Z)')} aria-label={t('Redo')} disabled={!composer?.redo.length} onClick={redo}>↷</button>
+            <button className="iconbtn" title={t('Undo (Ctrl+Z)')} aria-label={t('Undo')} disabled={!composer?.marks.length && !composer?.redo.length} onClick={undo}><IconUndo /></button>
+            <button className="iconbtn" title={t('Redo (Shift+Ctrl+Z)')} aria-label={t('Redo')} disabled={!composer?.redo.length} onClick={redo}><IconRedo /></button>
           </div>
         </div>
 
@@ -814,7 +815,7 @@ function ReviewWorkspace({ data, base, token, reload, uploads, onNotMe }: { data
                 {rec.recording ? ` · ${fmtClock(rec.elapsed)}` : ''}
               </button>
               <button className={`mic sm ${rec.recording ? 'on' : ''}`} onClick={toggleRecording} aria-label={rec.recording ? t('Stop recording') : t('Record a voice comment')}>
-                {rec.recording ? <span className="rec-dot" /> : '🎤'}
+                {rec.recording ? <span className="rec-dot" /> : <IconMic />}
               </button>
               <button className="btn sm primary" onClick={() => saveComposer(false)}>{t('Save')}</button>
             </div>
@@ -822,13 +823,13 @@ function ReviewWorkspace({ data, base, token, reload, uploads, onNotMe }: { data
             <div className="composer">
               <div className="row">
                 <b className="grow">{composer.number ? t('Comment {n}', { n: composer.number }) : t('New comment')}{composer.general ? ` · ${t('whole item')}` : ` · ${plural(composer.marks.length, 'mark')}`}</b>
-                <button className="btn ghost sm" onClick={closeComposer} aria-label={t('Close')}>✕</button>
+                <button className="btn ghost sm" onClick={closeComposer} aria-label={t('Close')}>{<IconX />}</button>
               </div>
               {composer.marks.length > 0 && (
                 <div className="mark-chips">
                   {composer.marks.map((m, i) => (
                     <span key={i} className="mark-chip">{t('Mark {n}', { n: i + 1 })}<button aria-label={t('Remove mark {n}', { n: i + 1 })}
-                      onClick={() => updateComposer((c) => ({ ...c, undo: [...c.undo, c.marks], marks: c.marks.filter((_, j) => j !== i) }))}>✕</button></span>
+                      onClick={() => updateComposer((c) => ({ ...c, undo: [...c.undo, c.marks], marks: c.marks.filter((_, j) => j !== i) }))}>{<IconX />}</button></span>
                   ))}
                 </div>
               )}
@@ -837,7 +838,7 @@ function ReviewWorkspace({ data, base, token, reload, uploads, onNotMe }: { data
                 value={composer.text} onChange={(e) => updateComposer((c) => ({ ...c, text: e.target.value }))} />
               <div className="voice-row">
                 <button className={`mic ${rec.recording ? 'on' : ''}`} onClick={toggleRecording} aria-label={rec.recording ? t('Stop recording') : t('Record a voice comment')}>
-                  {rec.recording ? <span className="rec-dot" /> : '🎤'}
+                  {rec.recording ? <span className="rec-dot" /> : <IconMic />}
                 </button>
                 {rec.recording ? (
                   <div className="col grow" style={{ gap: 4 }}>
@@ -912,7 +913,7 @@ function ReviewWorkspace({ data, base, token, reload, uploads, onNotMe }: { data
                 {historyComments.length > 0 && (
                   <div className="history-group">
                     <button className="history-toggle" aria-expanded={historyShown} onClick={() => setHistoryOpen(!historyShown)}>
-                      <span>{historyShown ? '▾' : '▸'}</span>
+                      <span><IconCaret open={historyShown} /></span>
                       {historyRounds === 1 ? t('History (Round 1)') : t('History (Rounds 1–{n})', { n: historyRounds })}
                       <span className="muted small">{historyComments.length}</span>
                     </button>

@@ -6,7 +6,7 @@
 flowchart LR
   C[Creadora<br/>navegador] -->|sesión por cookie| W
   R[Revisor / aprobador<br/>navegador] -->|enlace personal /r/token| W
-  W[Web React + Vite<br/>diseño B] -->|HTTP JSON /api| A
+  W[Web React + Vite<br/>mesa de luz] -->|HTTP JSON /api| A
   subgraph Servidor Node 24
     A[API Fastify<br/>index.ts] --> S[Servicio<br/>service.ts]
     S --> D[(SQLite<br/>node:sqlite)]
@@ -44,4 +44,4 @@ flowchart LR
 - Rutas del revisor: `server/src/index.ts`, bloque `/api/r/:token`.
 - Rutas de la creadora: `server/src/index.ts`, bloques `/api/reviews`, `/api/items`, `/api/reviewers`.
 - Interfaz del revisor: `web/src/pages/Reviewer.tsx`. Tablero y marcas: `web/src/canvas/Stage.tsx`.
-- Diseño B: `web/src/styles.css`, bloque final «Direction B».
+- Sistema visual «mesa de luz»: `web/src/styles.css`, bloque final; iconos en `web/src/components/Icons.tsx`.

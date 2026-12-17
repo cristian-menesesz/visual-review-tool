@@ -86,24 +86,24 @@
 
 Este informe resume el producto entregado, cómo se comprobó y dónde queda la evidencia. La versión entregada es la etiqueta \code{v1.0-rc1} del repositorio local (ver \path{codigo_o_enlace_repositorio.txt}). Todas las cifras proceden de la ejecución de \code{npm run verify} registrada en \path{integracion_y_entrega/evidencias/}.
 
-\section{Línea base del producto}
+\section{Producto y alcance}
 
 \textbf{Propósito.} Una creadora comparte trabajos visuales (imágenes y PDF) con sus clientes mediante un enlace personal. Los clientes marcan sobre la imagen lo que quieren cambiar y lo explican; la creadora responde y envía versiones nuevas por rondas. El cliente no necesita cuenta.
 
 \textbf{Usuarios.} La creadora (tiene cuenta), el revisor (solo enlace) y el aprobador, que es un revisor con poder de decisión.
 
-\textbf{Qué se entregó.} Un solo producto ejecutable que une dos trabajos previos: un backend completo (Node, Fastify y SQLite) y el diseño de interfaz «B», portado a la interfaz web que ya hablaba con ese backend.
+\textbf{Qué se entregó.} Un producto ejecutable con API (Node, Fastify y SQLite) e interfaz web (React) con el sistema visual «mesa de luz»: tablero claro con rejilla, barra de herramientas vertical y pestañas de ítems.
 
 \begin{tabla}{F{2.6cm} L}
 \thead{Elemento} & \thead{Detalle} \\ \headrule
 Incluido & Ciclo completo de una ronda: envío de la revisión, comentarios con marcas, hilos de respuesta, decisiones del aprobador, cierre de ronda y ronda 2 con una versión nueva; mensajes en seis idiomas; control de acceso. \\
 Excluido & Comentarios por voz con transcripción, reconocimiento de texto en imágenes, entrega por WhatsApp, Slack y Discord, y el servidor MCP para agentes. Existen en el código, pero no se verifican ni se muestran. \\
-Limitaciones & Los comentarios flotantes del diseño B no se portaron. No hay despliegue en producción ni repositorio remoto. No se probó concurrencia entre varios procesos. \\
+Limitaciones & Los comentarios no flotan sobre la obra: van en un panel lateral (ADR-002). No hay despliegue en producción ni repositorio remoto. No se probó concurrencia entre varios procesos. \\
 \end{tabla}
 
 \section{Requisitos, planificación y trazabilidad}
 
-El plan inicial era un MVP del ciclo de revisión con el diseño B completo. Lo entregado difiere en un punto: los comentarios flotantes se sustituyeron por el panel lateral (ADR-002). Todo lo demás se cumplió.
+El plan era un MVP del ciclo de revisión. Lo entregado difiere en un punto: los comentarios flotantes junto a cada marca se sustituyeron por un panel lateral, porque las tarjetas tapan la obra (ADR-002). Todo lo demás se cumplió.
 
 \begin{tabla}{F{1.25cm} L >{\raggedright\arraybackslash}p{2.0cm}}
 \thead{ID} & \thead{Requisito} & \thead{Estado final} \\ \headrule
@@ -128,7 +128,7 @@ RF-06 & HU-05 & Una ronda cerrada responde 409 y no guarda nada. & F-01, I-08 & 
 RF-07 & HU-06 & Enlace desconocido 404; sin sesión 401; sesión ajena 404. & S-01, S-02, S-05, S-06 & Aprobado \\
 \end{tabla}
 
-\textbf{Decisión de alcance y modificación relevante.} Cristian Meneses decidió dejar el servidor MCP fuera de la entrega, porque ya se trabajó en una práctica anterior y habría añadido complejidad sin aportar al flujo central. El 17 de diciembre de 2026 se cambió el arranque del servidor para poder probarlo sin abrir puertos (\code{export \{ app \}}); el efecto es que las pruebas llaman a la aplicación real. La bitácora completa está en \path{requisitos_y_planificacion/alcance-y-backlog.md}.
+\textbf{Decisión de alcance y modificación relevante.} Cristian Meneses decidió dejar el servidor MCP fuera de la entrega, porque no interviene en el flujo central y habría añadido complejidad. El 17 de diciembre de 2026 se cambió el arranque del servidor para poder probarlo sin abrir puertos (\code{export \{ app \}}); el efecto es que las pruebas llaman a la aplicación real. La bitácora completa está en \path{requisitos_y_planificacion/alcance-y-backlog.md}.
 
 \section{Arquitectura y construcción}
 
@@ -138,7 +138,7 @@ RF-07 & HU-06 & Enlace desconocido 404; sin sesión 401; sesión ajena 404. & S-
               text width=2.55cm, minimum height=3.0em, inner sep=4pt},
   arr/.style={-{Latex[length=2mm]}, navy, thick},
   node distance=0.4cm and 0.5cm]
-  \node[box] (web) {\textbf{Web}\\ React, diseño B};
+  \node[box] (web) {\textbf{Web}\\ React, mesa de luz};
   \node[box, right=of web] (api) {\textbf{API}\\ Fastify: sesión, enlaces, validación};
   \node[box, right=of api] (svc) {\textbf{Servicio}\\ rondas, reglas, mensajes};
   \node[box, right=of svc] (db) {\textbf{SQLite}\\ claves foráneas};
@@ -218,7 +218,7 @@ El producto incluye un servidor MCP para agentes externos, pero queda fuera del 
 
 \section*{Estado final}
 
-Completo: el ciclo de revisión, las pruebas, la cobertura, la automatización local y el control de acceso. Parcial: el diseño B, sin comentarios flotantes. Pendiente: repositorio remoto, despliegue, límite de intentos y los dos límites abiertos.
+Completo: el ciclo de revisión, las pruebas, la cobertura, la automatización local y el control de acceso. Parcial: los comentarios flotantes sobre la obra, sustituidos por el panel lateral. Pendiente: repositorio remoto, despliegue, límite de intentos y los dos límites abiertos.
 
 \subsection*{Uso de IA}
 
