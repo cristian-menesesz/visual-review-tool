@@ -18,7 +18,7 @@ Se eligió la alternativa 3. Un archivo de configuración fija `DATA_DIR` a una 
 
 ## Consecuencias
 
-- Las pruebas atraviesan rutas, reglas y base real, en unos 2 segundos para las 32.
+- Las pruebas atraviesan rutas, reglas y base real, en pocos segundos para todas.
 - Cada archivo parte de una base vacía. Las pruebas de un mismo archivo comparten esa base y usan revisiones distintas para no interferir.
 - La cobertura mide el código real (V8), sin instrumentación aparte.
 

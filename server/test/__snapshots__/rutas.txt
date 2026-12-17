@@ -1,60 +1,71 @@
-                    /:rid (POST)
-                /:rid (POST)
-                /archive (POST)
-                /check (POST)
-                /clear-question (POST)
-                /clips (POST)
-                /date-requests (POST)
-                /delete (POST)
-                /grace (POST)
-                /items (POST)
-                /notifications/read (POST)
-                /replies (POST)
-                /restore (POST)
-                /reviewers (POST)
-                /rounds (POST)
-                /save (POST)
-                /send (POST)
-                /signoff.pdf (GET, HEAD)
-                /skip (POST)
-                /test (POST)
-                /unarchive (POST)
-            -deleted (GET, HEAD)
-            /:id (GET, HEAD, PATCH)
-            /:id/revoke (POST)
-            /approve-all (POST)
-            /channels (GET, HEAD, PATCH)
-            /clips/:id (PATCH, DELETE)
-            /close (POST)
-            /comments/:id (DELETE)
-            /comments/draft (PUT)
-            /comments/restore (POST)
-            /date-requests (POST)
-            /delete (POST)
-            /final (POST)
-            /items/:itemId/decision (POST)
-            /items/:itemId/reopen (POST)
-            /items/:itemId/viewed (POST)
-            /new-link (POST)
-            /not-me (POST)
-            /notifications/read (POST)
-            /pending-version (DELETE)
-            /send (POST)
-            /storage (GET, HEAD)
-            /v-expected (POST)
-            /versions (POST)
-        api/agent/actions (GET, HEAD)
-        api/agent/tokens (GET, HEAD, POST)
-        api/auth/logout (POST)
-        api/auth/request (POST)
-        api/auth/verify (GET, HEAD)
-        api/comments/:id/clear-question (POST)
-        api/comments/:id/done (POST)
-        api/comments/:id/replies (POST)
-        api/items/:id (PATCH, DELETE)
-        api/me (GET, HEAD, PATCH)
-        api/r/:token (GET, HEAD)
-        api/reviewers/:id (PATCH, DELETE)
-        api/reviews (GET, HEAD, POST)
-        mcp (POST, GET, HEAD, DELETE)
-        u/:token (GET, HEAD, POST)
+DELETE /api/items/:id
+DELETE /api/items/:id/pending-version
+DELETE /api/r/:token/clips/:id
+DELETE /api/r/:token/comments/:id
+DELETE /api/reviewers/:id
+DELETE /mcp
+GET /api/agent/actions
+GET /api/agent/tokens
+GET /api/auth/verify
+GET /api/me
+GET /api/me/channels
+GET /api/me/storage
+GET /api/r/:token
+GET /api/reviews
+GET /api/reviews-deleted
+GET /api/reviews/:id
+GET /api/reviews/:id/signoff.pdf
+GET /mcp
+GET /u/:token
+PATCH /api/items/:id
+PATCH /api/me
+PATCH /api/me/channels
+PATCH /api/r/:token/clips/:id
+PATCH /api/reviewers/:id
+PATCH /api/reviews/:id
+POST /api/agent/tokens
+POST /api/agent/tokens/:id/revoke
+POST /api/auth/logout
+POST /api/auth/request
+POST /api/comments/:id/clear-question
+POST /api/comments/:id/done
+POST /api/comments/:id/replies
+POST /api/items/:id/final
+POST /api/items/:id/versions
+POST /api/me/channels/test
+POST /api/me/delete
+POST /api/r/:token/approve-all
+POST /api/r/:token/close
+POST /api/r/:token/comments/:id/check
+POST /api/r/:token/comments/:id/clear-question
+POST /api/r/:token/comments/:id/clips
+POST /api/r/:token/comments/:id/replies
+POST /api/r/:token/comments/:id/save
+POST /api/r/:token/comments/:id/skip
+POST /api/r/:token/comments/restore
+POST /api/r/:token/date-requests
+POST /api/r/:token/date-requests/:rid
+POST /api/r/:token/items/:itemId/decision
+POST /api/r/:token/items/:itemId/reopen
+POST /api/r/:token/items/:itemId/viewed
+POST /api/r/:token/not-me
+POST /api/r/:token/notifications/read
+POST /api/r/:token/send
+POST /api/r/:token/v-expected
+POST /api/reviewers/:id/new-link
+POST /api/reviews
+POST /api/reviews/:id/archive
+POST /api/reviews/:id/date-requests
+POST /api/reviews/:id/date-requests/:rid
+POST /api/reviews/:id/delete
+POST /api/reviews/:id/grace
+POST /api/reviews/:id/items
+POST /api/reviews/:id/notifications/read
+POST /api/reviews/:id/restore
+POST /api/reviews/:id/reviewers
+POST /api/reviews/:id/rounds
+POST /api/reviews/:id/send
+POST /api/reviews/:id/unarchive
+POST /mcp
+POST /u/:token
+PUT /api/r/:token/comments/draft

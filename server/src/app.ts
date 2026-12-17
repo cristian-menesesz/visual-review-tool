@@ -12,7 +12,8 @@ import { registerRoutes } from './routes/index.js';
 import { registerMcp } from './mcp.js';
 
 /** Ensambla el servidor: plugins, manejo de errores, rutas y archivos estáticos. No abre puertos. */
-export async function buildApp() {
+/** `onRoute` permite a las pruebas listar las rutas propias de la aplicación (sin archivos estáticos). */
+export async function buildApp(opts: { onRoute?: (method: string, url: string) => void } = {}) {
   const app = Fastify({ logger: { level: 'warn' }, bodyLimit: 2 * 1024 * 1024 });
   await app.register(cookie);
   await app.register(multipart, { limits: { fileSize: LIMITS.pdfBytes + 1, files: 50 }, throwFileSizeLimit: false });
@@ -24,6 +25,7 @@ export async function buildApp() {
       req.url.startsWith('/api') ? reply.code(404).send({ error: tr(reqLang(req), 'Not found') }) : reply.sendFile('index.html', WEB_DIST),
     );
   }
+  if (opts.onRoute) app.addHook('onRoute', (r) => { for (const m of [r.method].flat()) opts.onRoute!(String(m), r.url); });
   registerErrors(app);
   // A request with no body is treated as an empty object.
   app.addHook('preHandler', async (req) => { if (req.body == null && !req.isMultipart()) (req as any).body = {}; });
